@@ -30,6 +30,8 @@ def parse(raw):
     """One client message: a small, finite JSON object. Raises ValueError otherwise."""
     if not isinstance(raw, str) or len(raw) > MAX_MESSAGE or len(raw.encode('utf-8', 'surrogatepass')) > MAX_MESSAGE:
         raise ValueError('size')
+    if raw.count('[') + raw.count('{') > 400:      # Python's own depth limit differs between systems
+        raise ValueError('depth')
     try:
         d = json.loads(raw)
         if not isinstance(d, dict):

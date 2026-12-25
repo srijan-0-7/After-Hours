@@ -17,7 +17,13 @@ jobs:
       - uses: actions/setup-node@v5
         with: { node-version: 24, cache: npm }
       - run: npm ci --ignore-scripts
-      - run: python -B ${{ matrix.test }}
+      - name: ${{ matrix.test }}
+        shell: bash
+        run: |
+          python -B ${{ matrix.test }} 2>&1 | tee test.log || {
+            echo "::error title=${{ matrix.test }}::$(tail -n 15 test.log | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
+            exit 1
+          }
   games:
     runs-on: ubuntu-latest
     timeout-minutes: 15

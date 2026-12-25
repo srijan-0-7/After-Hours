@@ -54,6 +54,7 @@ Some tests measure time. Run those alone on a quiet computer. `net.test.mjs` for
 `release differs by 9`; that is a known issue, and a fix is welcome.
 
 Then play what you changed for a minute, on a computer and in a phone layout. GitHub runs the main tests again on your pull request.
+`test_world.py` is not among them: it opens two 3D pages in Microsoft Edge, which is too slow without a graphics card. Please run it yourself.
 
 ## Send a pull request
 

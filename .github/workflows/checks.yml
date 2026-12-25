@@ -9,7 +9,7 @@ jobs:
     timeout-minutes: 15
     strategy:
       fail-fast: false
-      matrix: { test: [test_world.py, test_gate.py, test_hoops_server.py, test_cricket_server.py] }
+      matrix: { test: [test_gate.py, test_hoops_server.py, test_cricket_server.py] }
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6

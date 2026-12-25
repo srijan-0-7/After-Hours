@@ -1,0 +1,19 @@
+* text=auto
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+*.sh text eol=lf
+*.command text eol=lf
+*.py text eol=lf
+*.js text eol=lf
+*.mjs text eol=lf
+*.cjs text eol=lf
+*.bin binary
+*.webp binary
+*.jpg binary
+*.png binary
+*.mp4 binary
+*.woff2 binary
+site/tiles/** -text
+site/world.json -text
+site/three.js linguist-vendored
+websockets/** linguist-vendored

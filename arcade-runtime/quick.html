@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>KP Arcade · NITA After Hours</title>
+<link rel="stylesheet" href="/look/pad.css">
+<style>
+@font-face{font-family:pixel;src:url(/cricket/assets/fonts/silkscreen-latin-700-normal.woff2);font-display:swap}
+*{box-sizing:border-box}
+body{margin:0;color:#fff9ee;background:#0e0d18;font:600 16px system-ui;min-height:100dvh;display:grid;place-items:center}
+main{width:min(1120px,91vw);padding:6vh 0}
+nav,main footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+nav{font:14px pixel,monospace;color:#c5fc58}main a{color:#fff9ee;text-decoration:none;font:600 14px system-ui;border-bottom:1px solid #ffffff55;padding:6px 0}
+h1{font:clamp(31px,6.7vw,90px)/1 pixel,monospace;letter-spacing:-.075em;text-shadow:0 5px #504060;margin:7vh 0 4vh}
+main section{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(10px,1.6vw,24px)}
+main button{font:inherit;color:inherit;appearance:none;padding:0;text-align:left;background:#211e30;border:1px solid #39354a;border-bottom:4px solid #554e68;cursor:pointer;transition:transform .15s,border-color .15s;overflow:hidden}
+main canvas{width:100%;display:block;aspect-ratio:4/3;object-fit:cover}
+main button span{display:block;padding:16px 12px 4px;color:#c5fc58;font:12px pixel,monospace}
+main button strong{display:block;padding:2px 12px 20px;font-size:clamp(14px,1.4vw,20px);letter-spacing:-.03em}
+main button:is(:hover,:focus-visible){border-color:#c5fc58;transform:translateY(-4px)}main button:active{transform:translateY(1px)}
+main footer{margin-top:4vh;color:#bdb6cd;font:500 14px system-ui}main a:hover{color:#c5fc58}
+@media(max-width:820px){main section{grid-template-columns:repeat(2,1fr)}h1{margin:4vh 0}main button strong{min-height:48px;padding-bottom:10px}main button span{padding-top:10px}}
+@media(prefers-reduced-motion:reduce){main button{transition:none}}
+</style>
+</head><body>
+<main><nav>NITA AFTER HOURS <a href="/">Back to campus</a></nav>
+<h1>KP Arcade</h1><section aria-label="Solo games"></section>
+<footer><span id="hint">Opening cabinets…</span><a href="/?arcade=kp">Multiplayer on campus ↗</a></footer></main>
+<script src="/look/pad.js"></script><script src="/duel.js"></script>
+<script>
+let selected;
+const cab=createDuel({enter(){},exit(){selected?.focus();cab.prepare()},modal:()=>false,id:()=>'',send(){},multi:k=>location.href='/?arcade='+k});
+cab.prepare();
+const paints={};
+cab.onPoster(k=>paints[k]?.());
+for(const [k,title,src] of [['duel','Tekken 3',cab.screen],['pacman','Pac-Man',cab.pacScreen],['mslug2','Metal Slug 2',cab.slugScreen],['mvsc2','Marvel vs. Capcom 2',cab.mvcScreen]]){
+ const button=document.createElement('button'),pic=document.createElement('canvas');
+ pic.width=480;pic.height=360;paints[k]=()=>pic.getContext('2d').drawImage(src,0,0,480,360);paints[k]();
+ button.append(pic);button.dataset.game=k;
+ button.insertAdjacentHTML('beforeend','<span>PLAY ▸</span><strong>'+title+'</strong>');
+ button.onclick=()=>{selected=button;cab.open(false,k);cab.start()};
+ document.querySelector('main section').append(button)
+}
+document.querySelector('#hint').textContent='Choose a cabinet for solo play.';
+</script></body></html>

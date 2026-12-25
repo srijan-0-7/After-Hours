@@ -1,0 +1,25 @@
+name: Something is broken
+description: A bug, a crash, a picture or sound problem
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes: { label: What happened?, description: And what did you expect? A screenshot or video helps a lot. }
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes: { label: How can we make it happen?, placeholder: "1. Join campus\n2. Press G, choose Cricket\n3. ..." }
+    validations: { required: true }
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where?
+      options: [Campus, Basketball, Cricket, Table tennis, Badminton, Penalties, Dusk Duel, Survival or Creative, Gym, Tree or chat, Hosting, Somewhere else]
+    validations: { required: true }
+  - type: input
+    id: device
+    attributes: { label: Device and browser, placeholder: "Redmi Note 13, Chrome 143" }
+    validations: { required: true }
+  - type: dropdown
+    id: online
+    attributes: { label: Playing with someone?, options: [Alone, With others] }

@@ -1,0 +1,217 @@
+/* NITA After Hours cricket. Values from the Stitch sheet; everything lives under #nita-cricket. */
+@font-face{font-family:"rc-pix";font-weight:700;font-display:block;src:url(../assets/fonts/silkscreen-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"rc-pix";font-weight:400;font-display:block;src:url(../assets/fonts/silkscreen-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"rc-mono";font-weight:500 700;font-display:block;src:url(../assets/fonts/spline-sans-mono-latin-variable.woff2) format("woff2")}
+@font-face{font-family:"rc-ui";font-weight:400;font-display:block;src:url(../../basketball/assets/fonts/instrument-sans-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"rc-ui";font-weight:500;font-display:block;src:url(../../basketball/assets/fonts/instrument-sans-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"rc-ui";font-weight:600;font-display:block;src:url(../../basketball/assets/fonts/instrument-sans-latin-600-normal.woff2) format("woff2")}
+
+#nita-cricket{
+  --rc-pix:"rc-pix",sans-serif;--rc-ui:"rc-ui",sans-serif;--rc-mono:"rc-mono",monospace;
+  --rc-pri:#FFB77D;--rc-on-pri:#4D2600;--rc-sec:#F7BA8A;--rc-ter:#96CCFF;--rc-on-ter:#003353;
+  --rc-dim:#150C06;--rc-low:#231A13;--rc-con:#271E16;--rc-high:#322820;--rc-top:#3E332B;--rc-txt:#F2DFD3;--rc-mut:#DBC2B0;--rc-out:#A38C7C;--rc-line:#554336;
+  --rc-perfect:#22C55E;--rc-on-perfect:#052E16;--rc-good:#38BDF8;--rc-on-good:#082F49;--rc-early:#F59E0B;--rc-on-early:#451A03;--rc-missed:#EF4444;--rc-on-missed:#1C1C1C;
+}
+#nita-cricket .rc-ic{display:block;flex:none}
+
+/* type tokens */
+#nita-cricket .rc-ls{font:600 12px/14px var(--rc-ui);letter-spacing:.75px}
+#nita-cricket .rc-ll{font:600 13px/18px var(--rc-ui);letter-spacing:.6px}
+#nita-cricket .rc-ml{font:700 24px/28px var(--rc-mono);letter-spacing:-.65px;font-variant-numeric:tabular-nums}
+#nita-cricket .rc-mm{font:600 15px/20px var(--rc-mono);letter-spacing:0;font-variant-numeric:tabular-nums}
+#nita-cricket .rc-ms{font:600 12px/16px var(--rc-mono);letter-spacing:.2px;font-variant-numeric:tabular-nums}
+#nita-cricket .rc-hl{font:700 28px/34px var(--rc-pix);letter-spacing:.5px}
+#nita-cricket .rc-hm{font:700 20px/26px var(--rc-pix);letter-spacing:.75px}
+#nita-cricket :is(.rc-ml,.rc-mm,.rc-ms){font-variant-ligatures:none}
+#nita-cricket .rc-c-pri{color:var(--rc-pri)}#nita-cricket .rc-c-mut{color:var(--rc-mut)}#nita-cricket .rc-c-ter{color:var(--rc-ter)}#nita-cricket .rc-c-txt{color:var(--rc-txt)}#nita-cricket .rc-c-perfect{color:var(--rc-perfect)}
+
+/* HUD */
+#nita-cricket .rc-hud{--m:32px;position:absolute;inset:0;overflow:hidden;pointer-events:none;color:var(--rc-txt);text-align:left;white-space:nowrap;-webkit-user-select:none;user-select:none;z-index:20;
+  --mt:max(var(--m),env(safe-area-inset-top));--mr:max(var(--m),env(safe-area-inset-right));--mb:max(var(--m),env(safe-area-inset-bottom));--ml:max(var(--m),env(safe-area-inset-left))}
+#nita-cricket .rc-hud,#nita-cricket .rc-hud *{box-sizing:border-box}
+#nita-cricket .rc-hud *{margin:0}
+#nita-cricket .rc-hud [hidden]{display:none!important}
+#nita-cricket .rc-hud.rc-clean{visibility:hidden}
+#nita-cricket .rc-hud.rc-clean *{visibility:hidden!important}
+#nita-cricket .rc-cor{position:absolute;display:flex;flex-direction:column;gap:8px}
+#nita-cricket .rc-tl{top:var(--mt);left:var(--ml);align-items:flex-start}
+#nita-cricket .rc-tr{top:var(--mt);right:var(--mr);align-items:flex-end}
+#nita-cricket .rc-bl{bottom:var(--mb);left:var(--ml);align-items:flex-start}
+#nita-cricket .rc-br{bottom:var(--mb);right:var(--mr);align-items:flex-end}
+#nita-cricket .rc-bc{bottom:var(--mb);left:50%;transform:translateX(-50%);align-items:center}
+#nita-cricket .rc-hud.rc-m-bat .rc-bc{left:calc(50% + 20.500px)}
+#nita-cricket .rc-plate{background:rgb(21 12 6/.85);border:1px solid rgb(85 67 54/.6);border-radius:4px;padding:8px 16px}
+#nita-cricket .rc-row{display:flex;align-items:center;gap:24px}
+#nita-cricket .rc-col{display:flex;flex-direction:column}
+#nita-cricket .rc-col.rc-e{align-items:flex-end}
+#nita-cricket .rc-btw{display:flex;align-items:center;justify-content:space-between;gap:24px}
+#nita-cricket .rc-g4{gap:4px}#nita-cricket .rc-g8{gap:8px}#nita-cricket .rc-g16{gap:16px}
+#nita-cricket .rc-vr{width:1px;height:32px;background:rgb(85 67 54/.5)}
+#nita-cricket .rc-nm{overflow:hidden;text-overflow:ellipsis;max-width:180px}
+#nita-cricket .rc-obj{background:rgb(21 12 6/.9);border-color:rgb(255 183 125/.6);padding:16px 24px}
+#nita-cricket .rc-obj .rc-vr{height:40px}
+#nita-cricket .rc-tl .rc-plate:not([hidden])~.rc-obj{padding:8px 16px}
+#nita-cricket .rc-chip{padding:4px 16px;border-radius:4px;background:var(--rc-high);color:var(--rc-mut);transition:background-color .12s ease-out,color .12s ease-out}
+#nita-cricket .rc-chip.rc-on{background:var(--rc-pri);color:var(--rc-on-pri)}
+#nita-cricket .rc-intent{padding:4px;display:flex;gap:4px}
+#nita-cricket .rc-dots{display:flex;gap:4px}
+#nita-cricket .rc-dot{min-width:32px;height:32px;padding:0 4px;border-radius:16px;display:grid;place-items:center;border:1px solid var(--rc-line);background:var(--rc-con);color:var(--rc-out)}
+#nita-cricket .rc-dot.rc-now{border-color:var(--rc-pri);background:var(--rc-high);color:var(--rc-pri)}
+#nita-cricket .rc-dot.rc-run{color:var(--rc-txt);border-color:var(--rc-out)}
+#nita-cricket .rc-dot.rc-four{background:var(--rc-early);border-color:var(--rc-early);color:var(--rc-on-early)}
+#nita-cricket .rc-dot.rc-six{background:var(--rc-pri);border-color:var(--rc-pri);color:var(--rc-on-pri)}
+#nita-cricket .rc-dot.rc-wkt{background:var(--rc-missed);border-color:var(--rc-missed);color:var(--rc-on-missed)}
+#nita-cricket .rc-hint{padding:4px 12px;display:flex;align-items:center;gap:6px;color:var(--rc-mut)}
+#nita-cricket .rc-key{padding:0 6px;border:1px solid var(--rc-line);border-bottom-width:2px;border-radius:3px;background:var(--rc-high);color:var(--rc-txt);font:600 11px/15px var(--rc-mono)}
+
+#nita-cricket .rc-t-perfect{--t:var(--rc-perfect);--ot:var(--rc-on-perfect);--tb:rgb(34 197 94/.7)}
+#nita-cricket .rc-t-good{--t:var(--rc-good);--ot:var(--rc-on-good);--tb:rgb(56 189 248/.7)}
+#nita-cricket .rc-t-early{--t:var(--rc-early);--ot:var(--rc-on-early);--tb:rgb(245 158 11/.7)}
+#nita-cricket .rc-t-missed{--t:var(--rc-missed);--ot:var(--rc-on-missed);--tb:rgb(239 68 68/.7)}
+#nita-cricket .rc-toast{position:absolute;right:var(--mr);top:calc(50% - 2px);transform:translate(8px,-50%);display:flex;flex-direction:column;align-items:flex-end;gap:4px;background:rgb(21 12 6/.9);border-color:var(--tb);opacity:0;visibility:hidden;transition:opacity .2s cubic-bezier(.2,0,0,1),transform .2s cubic-bezier(.2,0,0,1),visibility 0s .2s}
+#nita-cricket .rc-toast.rc-in{opacity:1;visibility:visible;transform:translate(0,-50%);transition-delay:0s}
+#nita-cricket .rc-badge{padding:4px 8px;border-radius:4px;background:var(--t);color:var(--ot)}
+#nita-cricket .rc-banner{position:absolute;top:var(--mt);left:50%;transform:translate(-50%,-8px);display:flex;flex-direction:column;align-items:center;min-width:196px;padding:8px 24px;background:rgb(21 12 6/.9);border-color:var(--tb);opacity:0;visibility:hidden;transition:opacity .2s cubic-bezier(.2,0,0,1),transform .2s cubic-bezier(.2,0,0,1),visibility 0s .2s}
+#nita-cricket .rc-banner.rc-in{opacity:1;visibility:visible;transform:translate(-50%,0);transition-delay:0s}
+#nita-cricket .rc-banner b{color:var(--t)}
+#nita-cricket .rc-an{position:absolute;right:var(--mr);top:calc(50% + 42px);display:flex;gap:16px;background:rgb(21 12 6/.9)}
+#nita-cricket .rc-an svg{display:block;flex:none}
+#nita-cricket .rc-an dl{display:grid;grid-template-columns:auto auto;gap:2px 16px;align-content:center}
+#nita-cricket .rc-an dd{text-align:right}
+#nita-cricket .rc-call{padding:4px 8px;border-radius:4px;font:700 13px/14px var(--rc-pix);letter-spacing:.8px;display:flex;align-items:center;gap:6px;background:var(--rc-high);color:var(--rc-txt)}
+#nita-cricket .rc-call.rc-t-perfect,#nita-cricket .rc-call.rc-t-missed,#nita-cricket .rc-call.rc-t-early{background:var(--t);color:var(--ot)}
+#nita-cricket .rc-call.rc-off{opacity:.45}
+#nita-cricket .rc-aim{display:block;transition:opacity .12s ease-out}
+
+/* bowling */
+#nita-cricket .rc-meter{width:256px;gap:4px}
+#nita-cricket .rc-bar{position:relative;height:10px;border-radius:4px;background:var(--rc-top)}
+#nita-cricket .rc-zones{position:absolute;inset:0;border-radius:4px;overflow:hidden;display:flex}
+#nita-cricket .rc-needle{position:absolute;inset:-3px 0;pointer-events:none}
+#nita-cricket .rc-needle::before{content:"";position:absolute;left:-2px;top:0;bottom:0;width:4px;border-radius:1px;background:var(--rc-txt);box-shadow:0 0 0 1px var(--rc-dim)}
+#nita-cricket .rc-panel{padding:16px;border-radius:8px}
+#nita-cricket .rc-deliv{background:rgb(21 12 6/.9);max-width:672px}
+#nita-cricket .rc-tabs{display:flex;gap:4px;padding:4px;border-radius:4px;background:var(--rc-low);border:1px solid rgb(85 67 54/.4)}
+#nita-cricket .rc-tabs .rc-chip:not(.rc-on){background:none}
+#nita-cricket .rc-opts{display:flex;flex-wrap:wrap;gap:4px}
+#nita-cricket .rc-opts .rc-chip{padding:4px 8px;border:1px solid rgb(85 67 54/.5)}
+#nita-cricket .rc-opts .rc-chip.rc-on{border-color:var(--rc-pri)}
+#nita-cricket .rc-regs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+#nita-cricket .rc-regs span,#nita-cricket .rc-regs button{padding:4px 8px;border-radius:4px;background:var(--rc-con);color:var(--rc-mut)}
+#nita-cricket .rc-regs .rc-on{background:var(--rc-ter);color:var(--rc-on-ter)}
+#nita-cricket .rc-mark{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;gap:4px}
+#nita-cricket .rc-mark i{width:64px;height:24px;border-radius:12px;border:2px solid rgb(150 204 255/.8);background:rgb(150 204 255/.2)}
+#nita-cricket .rc-mark span{padding:4px 8px;border-radius:4px;background:rgb(21 12 6/.8)}
+:where(#nita-cricket .rc-hud) button{all:unset;box-sizing:border-box;cursor:pointer;pointer-events:auto}
+#nita-cricket .rc-hud button:focus-visible{outline:2px solid var(--rc-pri);outline-offset:2px}
+#nita-cricket .rc-helmet{position:absolute;inset:0;width:100%;height:100%}
+
+@media (max-width:1500px),(max-height:860px){#nita-cricket .rc-hud{--m:24px}}
+@media (min-width:2300px) and (min-height:1200px){#nita-cricket .rc-hud{zoom:1.3}}
+@media (max-height:520px),(max-width:1100px){
+  #nita-cricket .rc-hud{--m:12px}
+  #nita-cricket .rc-hud.rc-m-bat .rc-bc{left:50%}
+  #nita-cricket .rc-cor{gap:6px}
+  #nita-cricket .rc-plate{padding:5px 10px}
+  #nita-cricket .rc-intent{padding:3px}
+  #nita-cricket .rc-chip{padding:4px 10px}
+  #nita-cricket .rc-row,#nita-cricket .rc-btw{gap:14px}
+  #nita-cricket .rc-ml{font-size:20px;line-height:22px}
+  #nita-cricket .rc-dot{min-width:24px;height:24px}
+  #nita-cricket .rc-nm{max-width:110px}
+  #nita-cricket .rc-an{right:auto;left:var(--ml);top:50%;transform:translateY(-50%)}
+  #nita-cricket .rc-an svg{height:92px;width:auto}
+  #nita-cricket .rc-an dl>:nth-child(n+11),#nita-cricket .rc-hint{display:none}
+  #nita-cricket .rc-row.rc-g4{gap:4px}
+  #nita-cricket .rc-meter{width:200px}
+  #nita-cricket .rc-deliv{max-width:min(400px,52vw)}
+  #nita-cricket .rc-banner{min-width:0;padding:4px 16px}
+  #nita-cricket .rc-banner .rc-hl{font-size:22px;line-height:26px}
+}
+@media (max-width:760px){#nita-cricket .rc-hud{zoom:.85}}
+@media (prefers-reduced-motion:reduce){#nita-cricket .rc-hud,#nita-cricket .rc-hud *{transition:none!important;animation:none!important}#nita-cricket .rc-toast,#nita-cricket .rc-toast.rc-in{transform:translate(0,-50%)}#nita-cricket .rc-banner,#nita-cricket .rc-banner.rc-in{transform:translate(-50%,0)}}
+
+/* screens */
+#nita-cricket .rc-ui{position:absolute;inset:0;z-index:30;color:var(--rc-txt);font:400 15px/22px var(--rc-ui);text-align:left;overflow:hidden}
+#nita-cricket .rc-ui[hidden]{display:none}#nita-cricket .rc-ui *{box-sizing:border-box;margin:0}
+#nita-cricket .rc-scrim{position:absolute;inset:0;background:linear-gradient(90deg,rgb(21 12 6/.95),rgb(21 12 6/.55) 26%,transparent 62%)}
+#nita-cricket .rc-main{position:relative;width:min(448px,100%);height:100%;padding:40px 32px;display:flex;flex-direction:column;justify-content:space-between;gap:20px;overflow:auto}
+#nita-cricket .rc-main header{display:flex;flex-direction:column;gap:8px}
+#nita-cricket .rc-main h1{font:700 48px/54px var(--rc-pix);letter-spacing:-.5px;text-wrap:balance}
+#nita-cricket .rc-tag{font-style:italic;color:var(--rc-mut);font-size:17px}
+#nita-cricket .rc-clk{display:flex;align-items:center;gap:8px;color:var(--rc-pri)}#nita-cricket .rc-clk i{width:10px;height:10px;border-radius:50%;background:var(--rc-pri)}
+#nita-cricket .rc-main nav{display:flex;flex-direction:column;gap:4px}
+#nita-cricket .rc-b,#nita-cricket .rc-sg,#nita-cricket .rc-rule,#nita-cricket .rc-lv,#nita-cricket .rc-kb{font:600 14px/20px var(--rc-ui);color:var(--rc-txt);background:rgb(35 26 19/.85);border:1px solid rgb(85 67 54/.6);border-radius:4px;padding:9px 16px;cursor:pointer;text-align:left;transition:border-color .12s,background-color .12s}
+#nita-cricket .rc-b{display:inline-flex;align-items:center;justify-content:space-between;gap:16px;white-space:nowrap}
+#nita-cricket :is(.rc-b,.rc-sg,.rc-rule,.rc-lv,.rc-kb):hover:not(:disabled){border-color:var(--rc-pri)}
+#nita-cricket .rc-ui :is(button,input):focus-visible{outline:2px solid var(--rc-pri);outline-offset:2px}
+#nita-cricket .rc-b.pri,#nita-cricket .rc-sg.on,#nita-cricket .rc-b.pri span{background:var(--rc-pri);color:var(--rc-on-pri);border-color:var(--rc-pri)}
+#nita-cricket .rc-b.ghost{background:none}#nita-cricket .rc-b.out{margin-top:8px}#nita-cricket .rc-ui :disabled{opacity:.5;cursor:default}
+#nita-cricket .rc-page{position:absolute;inset:0;padding:32px;display:flex;flex-direction:column;gap:20px;background:rgb(21 12 6/.82)}
+#nita-cricket .rc-head{display:flex;justify-content:space-between;align-items:flex-start;gap:24px}#nita-cricket .rc-head h2{font-size:34px;line-height:40px;color:var(--rc-pri)}#nita-cricket .rc-sub{color:var(--rc-mut);max-width:70ch}
+#nita-cricket .rc-scroll{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:16px;scrollbar-color:var(--rc-line) transparent}
+#nita-cricket .rc-foot,#nita-cricket .rc-rw{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#nita-cricket .rc-foot .rc-p{margin-left:12px}
+#nita-cricket .rc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr));gap:16px;align-items:start}
+#nita-cricket .rc-card{background:rgb(35 26 19/.92);border:1px solid rgb(85 67 54/.6);border-radius:8px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+#nita-cricket .rc-ct{display:flex;justify-content:space-between;align-items:center;gap:12px}#nita-cricket .rc-p{color:var(--rc-mut)}#nita-cricket .rc-p.rc-c-pri{color:var(--rc-pri)}
+#nita-cricket .rc-seg{display:flex;flex-direction:column;gap:6px}#nita-cricket .rc-segs,#nita-cricket .rc-chips{display:flex;flex-wrap:wrap;gap:4px}#nita-cricket .rc-sg{padding:5px 10px;font-size:13px;line-height:18px}
+#nita-cricket .rc-rng{display:flex;gap:12px;align-items:center}#nita-cricket .rc-rng output{min-width:76px;text-align:right}#nita-cricket .rc-ui input[type=range]{flex:1;min-width:60px;accent-color:var(--rc-pri)}
+#nita-cricket .rc-rules,#nita-cricket .rc-lad,#nita-cricket .rc-keys{display:grid;grid-template-columns:1fr 1fr;gap:6px}#nita-cricket .rc-rule.on{border-color:var(--rc-pri);background:rgb(77 38 0/.8)}#nita-cricket .rc-rule small{display:block;color:var(--rc-mut)}
+#nita-cricket .rc-lv,#nita-cricket .rc-kb{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px}#nita-cricket .rc-lv.won{border-color:var(--rc-perfect)}
+#nita-cricket .rc-field{font:600 16px/22px var(--rc-mono);color:var(--rc-txt);background:var(--rc-dim);border:1px solid var(--rc-line);border-radius:4px;padding:9px 12px;width:100%;user-select:text}
+#nita-cricket .rc-lad{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}#nita-cricket :is(.rc-lv,.rc-ct) .rc-ms{white-space:nowrap;flex:none}
+#nita-cricket .rc-pl,#nita-cricket .rc-fx{display:flex;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid rgb(85 67 54/.6);border-radius:4px;background:var(--rc-con)}#nita-cricket .rc-pl.on{border-color:var(--rc-perfect)}#nita-cricket .rc-fx.me{border-color:var(--rc-pri)}
+#nita-cricket .rc-tb{width:100%;border-collapse:collapse;font:600 13px/18px var(--rc-ui)}#nita-cricket .rc-tb th{color:var(--rc-mut);font-size:12px;font-weight:600;text-align:right;padding:4px 6px}#nita-cricket .rc-tb td{text-align:right;padding:7px 6px;border-top:1px solid rgb(85 67 54/.4);font-variant-numeric:tabular-nums}#nita-cricket .rc-tb :is(th,td):first-child{text-align:left}#nita-cricket .rc-tb small{color:var(--rc-mut);font-weight:400}#nita-cricket .rc-tb .me td{color:var(--rc-pri)}
+#nita-cricket .rc-dl{display:grid;grid-template-columns:1fr auto;gap:6px 16px;color:var(--rc-mut)}#nita-cricket .rc-dl dd{color:var(--rc-txt);text-align:right}
+#nita-cricket .rc-ol,#nita-cricket .rc-list{padding-left:20px;color:var(--rc-mut)}#nita-cricket .rc-ol b{font:600 14px/22px var(--rc-mono);color:var(--rc-txt)}/* the campus page pins every canvas to the window; pictures inside a card stay in the card */#nita-cricket .rc-ui canvas{position:static;inset:auto}#nita-cricket .rc-cv{width:100%;height:240px;display:block}#nita-cricket .rc-shelf{width:100%;height:auto;aspect-ratio:16/9}
+#nita-cricket .rc-pb{color:var(--rc-perfect);font:600 14px/20px var(--rc-ui)}#nita-cricket .rc-res{display:flex;flex-direction:column;gap:4px;color:var(--rc-mut)}
+#nita-cricket .rc-emb{width:72px;height:84px;background:var(--c);clip-path:polygon(0 0,100% 0,100% 66%,50% 100%,0 66%);display:grid;place-items:center;font:700 38px/1 var(--rc-pix);padding-bottom:14px}
+#nita-cricket .rc-pz{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(340px,90%);max-height:94%;overflow:auto;padding:24px;display:flex;flex-direction:column;gap:8px;background:rgb(21 12 6/.94);border:1px solid var(--rc-line);border-radius:8px}#nita-cricket .rc-pz h2{color:var(--rc-pri);margin-bottom:8px}
+#nita-cricket .rc-talk{position:absolute;left:50%;bottom:32px;transform:translateX(-50%);width:min(670px,92%);padding:24px;display:flex;flex-direction:column;gap:16px;background:rgb(21 12 6/.94);border:1px solid rgb(255 183 125/.6);border-radius:8px}#nita-cricket .rc-say{font:600 20px/28px var(--rc-ui)}
+#nita-cricket .rc-rt,#nita-cricket .rc-rb{position:absolute;left:32px;right:32px;display:flex;justify-content:space-between;align-items:center;gap:12px 24px;flex-wrap:wrap;padding:12px 16px;background:rgb(21 12 6/.88);border:1px solid rgb(85 67 54/.6);border-radius:4px}#nita-cricket .rc-rt{top:24px}#nita-cricket .rc-rb{bottom:24px}#nita-cricket .rc-rt>div:first-child{display:flex;align-items:center;gap:12px}#nita-cricket .rc-rp{background:var(--rc-missed);color:var(--rc-on-missed);padding:3px 8px;border-radius:3px;font:600 12px/16px var(--rc-ui)}#nita-cricket .rc-tl2{flex:1;display:flex;gap:12px;align-items:center;min-width:220px}
+#nita-cricket .rc-load{position:absolute;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;gap:12px;padding:48px 40px;background:var(--rc-dim);color:var(--rc-txt)}#nita-cricket .rc-load h1{font:700 44px/46px var(--rc-pix);margin:0}#nita-cricket .rc-load i{display:block;height:4px;background:var(--rc-con)}#nita-cricket .rc-load i::before{content:"";display:block;height:100%;width:calc(var(--p)*100%);background:var(--rc-pri);transition:width .2s}
+@media (max-width:900px),(max-height:620px){#nita-cricket .rc-main{padding:20px}#nita-cricket .rc-main h1{font-size:36px;line-height:38px}#nita-cricket .rc-main nav{gap:3px}#nita-cricket .rc-main .rc-b{padding:6px 12px}#nita-cricket .rc-page{padding:16px;gap:12px}#nita-cricket .rc-head h2{font-size:24px;line-height:28px}#nita-cricket :is(.rc-rt,.rc-rb){left:12px;right:12px}}
+
+#nita-cricket .rc-banner{max-width:min(520px,46vw);text-align:center}
+
+#nita-cricket .rc-hud.rc-m-bowl .rc-bc{bottom:calc(var(--mb) + 210px)}
+
+/* phones and tablets */
+#nita-cricket .rc-tch{position:absolute;inset:0;z-index:24;pointer-events:none;-webkit-user-select:none;user-select:none}
+#nita-cricket .rc-tch [hidden]{display:none!important}
+#nita-cricket .rc-tb-tip{position:absolute;left:50%;top:66px;transform:translateX(-50%);padding:6px 12px;border-radius:4px;background:rgb(21 12 6/.8);color:var(--rc-txt);white-space:nowrap}
+#nita-cricket .rc-tb-turn{position:absolute;inset:0;pointer-events:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:var(--rc-dim);color:var(--rc-mut);font:400 16px/24px var(--rc-ui)}
+#nita-cricket.rc-touch .rc-hint{display:none}
+#nita-cricket.rc-touch .rc-hud .rc-br{bottom:auto;top:calc(var(--mt) + 64px);right:var(--mr)}
+#nita-cricket.rc-touch .rc-hud .rc-br .rc-speed,#nita-cricket.rc-touch .rc-hud.rc-m-bat .rc-br{top:calc(var(--mt) + 66px)}
+#nita-cricket.rc-touch .rc-hud.rc-m-bowl .rc-br>*{display:none}
+#nita-cricket.rc-touch .rc-hud .rc-deliv{max-width:min(440px,46vw);padding:8px;gap:6px}
+#nita-cricket.rc-touch .rc-hud .rc-deliv .rc-chip{min-height:48px;min-width:48px;box-sizing:border-box;padding:10px 8px;font-size:11px;letter-spacing:.2px}
+#nita-cricket.rc-touch .rc-hud .rc-deliv .rc-btw>.rc-ms,#nita-cricket.rc-touch .rc-hud.rc-m-bowl .rc-batters{display:none}
+#nita-cricket.rc-touch .rc-hud .rc-meter{width:204px;max-width:none}
+#nita-cricket.rc-touch .rc-hud .rc-toast{top:42%}
+#nita-cricket.rc-touch .rc-hud .rc-call{padding:12px 16px}
+#nita-cricket.rc-touch .rc-ui :is(button,input){min-height:44px}
+@media (max-height:520px){#nita-cricket .rc-main{overflow-y:auto}#nita-cricket .rc-main h1{font-size:28px;line-height:34px;letter-spacing:-.25px;white-space:nowrap}#nita-cricket.rc-touch .rc-main{width:min(600px,86vw);max-width:none}#nita-cricket.rc-touch .rc-main nav{display:grid;grid-template-columns:1fr 1fr;gap:6px}#nita-cricket.rc-touch .rc-main .rc-b{min-height:44px;margin:0}#nita-cricket .rc-tb-tip{top:62px}#nita-cricket.rc-touch .rc-main{padding:12px 16px;gap:8px;justify-content:center}#nita-cricket.rc-touch .rc-main header{gap:2px}#nita-cricket.rc-touch .rc-main :is(header>p:last-child,footer){display:none}}
+@media (max-width:760px){#nita-cricket .rc-tb-tip{font-size:11px}}
+#nita-cricket.rc-touch .rc-sg{min-width:44px;text-align:center}
+@media (max-height:520px){#nita-cricket.rc-touch .rc-main{justify-content:safe center}#nita-cricket.rc-touch .rc-pz{width:min(560px,92%);display:grid;grid-template-columns:1fr 1fr;padding:16px}#nita-cricket.rc-touch .rc-pz>:is(h2,p,.pri){grid-column:1/-1}}
+@media (max-height:360px){#nita-cricket.rc-touch .rc-sub{display:none}#nita-cricket.rc-touch .rc-page{padding:10px 14px;gap:8px}}
+/* held upright: the cover lies over the menus too */#nita-cricket .rc-tch.rc-up{z-index:36}#nita-cricket .rc-tb-turn .rc-b{margin-top:16px;min-height:44px;pointer-events:auto}
+/* Run, Go back and Dive are buttons here, so the calls are not shown twice */#nita-cricket.rc-touch .rc-hud .rc-bl>.rc-row{display:none}@media (max-height:520px){#nita-cricket.rc-touch .rc-m-bowl .rc-tr>:nth-child(2):not([hidden])+*{display:none}}
+/* the pause button owns the corner */#nita-cricket.rc-touch .rc-hud .rc-tr{right:calc(var(--sr) + var(--tr) + 20px)}@media (max-width:760px){#nita-cricket.rc-touch .rc-hud .rc-meter{width:186px}#nita-cricket.rc-touch .rc-meter .rc-btw{gap:6px;white-space:nowrap}}
+/* the stick owns the lower left corner: the batters stand under the score. The deliveries are one row that slides */#nita-cricket.rc-touch .rc-hud.rc-m-bat .rc-bl{bottom:auto;top:calc(var(--mt) + 48px)}#nita-cricket.rc-touch .rc-deliv .rc-opts{flex-wrap:nowrap;overflow-x:auto;touch-action:pan-x;scrollbar-width:none}#nita-cricket.rc-touch .rc-deliv .rc-chip{flex:none}#nita-cricket.rc-touch .rc-tb-tip.rc-low{left:var(--ml);top:116px;transform:none}@media (min-width:901px){#nita-cricket.rc-touch .rc-hud.rc-m-bat .rc-bl{top:calc(var(--mt) + 66px)}#nita-cricket.rc-touch .rc-tb-tip.rc-low{top:150px}}
+#nita-cricket.rc-touch:has(.rc-s-pause) .rc-hud .rc-toast{display:none}
+/* the ball is on its way: the delivery list leaves the view */#nita-cricket.rc-touch.rc-bowled .rc-hud .rc-deliv{display:none}
+@media (max-width:760px){#nita-cricket.rc-touch .rc-hud.rc-m-bowl .rc-deliv{max-width:46vw}}
+/* the pause button, the result banner and the score cards each keep their own place */#nita-cricket.rc-touch .rc-banner{top:calc(var(--mt) + 92px)}
+@media (max-width:900px){#nita-cricket.rc-touch .rc-tl{max-width:54%}#nita-cricket.rc-touch.rc-touch .rc-tl :is(.rc-hl,.rc-hm){font-size:18px;line-height:22px}}
+/* the replay has its own skip button, and on a phone its bars leave the picture free */
+@media (max-height:520px){#nita-cricket.rc-touch :is(.rc-rt,.rc-rb){padding:6px 10px;gap:6px 12px;flex-wrap:nowrap}#nita-cricket.rc-touch .rc-rt{top:8px}#nita-cricket.rc-touch .rc-rb{bottom:8px}#nita-cricket.rc-touch .rc-rt>*{flex:none}#nita-cricket.rc-touch :is(.rc-rt,.rc-rb){overflow-x:auto;scrollbar-width:none}#nita-cricket.rc-touch :is(.rc-rt,.rc-rb)>div{flex-wrap:nowrap}#nita-cricket.rc-touch :is(.rc-rt,.rc-rb) :is(.rc-b,.rc-sg){white-space:nowrap;padding:6px 10px}}
+@media (max-height:520px){#nita-cricket.rc-touch .rc-rb>.rc-rw,#nita-cricket.rc-touch :is(.rc-rt,.rc-rb) button{flex:none}#nita-cricket.rc-touch .rc-rt .rc-ms{display:none}#nita-cricket.rc-touch .rc-rb .rc-tl2{flex:1 1 140px}}
+@media (max-width:760px){#nita-cricket.rc-touch .rc-rb>.rc-rw:first-child>:is(:nth-child(2),:nth-child(3)){display:none}}
+
+@media (pointer:coarse) and (orientation:landscape) and (max-height:540px){
+ .phone #nita-cricket.rc-touch .rc-hud{zoom:1}
+ .phone #nita-cricket.rc-touch .rc-tb-tip{font-size:13px}
+}

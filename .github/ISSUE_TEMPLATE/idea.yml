@@ -1,0 +1,11 @@
+name: Idea
+description: A new game, place or improvement
+labels: [idea]
+body:
+  - type: textarea
+    id: idea
+    attributes: { label: What would you like?, description: And what would it make better? }
+    validations: { required: true }
+  - type: checkboxes
+    id: help
+    attributes: { label: Would you help build it?, options: [{ label: "Yes, I'd like to try" }] }

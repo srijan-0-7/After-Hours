@@ -1,0 +1,57 @@
+name: Checks
+on:
+  push: { branches: [main] }
+  pull_request:
+permissions: { contents: read }
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix: { test: [test_world.py, test_gate.py, test_hoops_server.py, test_cricket_server.py] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci --ignore-scripts
+      - run: python -B ${{ matrix.test }}
+  games:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        test:
+          - basketball/tests/duo.test.mjs
+          - basketball/tests/practice.test.mjs
+          - basketball/tests/ai.test.mjs
+          - cricket/tests/rules.test.mjs
+          - cricket/tests/physics.test.mjs
+          - cricket/tests/batting.test.mjs
+          - cricket/tests/modes.test.mjs
+          - cricket/tests/room.test.mjs
+          - rackets/tests/ttphys.mjs
+          - rackets/tests/badphys.mjs
+          - rackets/tests/modes.mjs
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci --ignore-scripts
+      - run: node site/${{ matrix.test }}
+  cloudflare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci --ignore-scripts
+      - run: python -B cloudflare/build.py
+      - run: npx --yes wrangler@4 deploy --dry-run
+        working-directory: cloudflare

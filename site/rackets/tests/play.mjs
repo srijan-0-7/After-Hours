@@ -1,0 +1,10 @@
+// Whole matches between computer players: lengths, reasons, speeds. node play.mjs [tt|bad] [games]
+import { World } from '../sim/world.js'; import { AI, LEVELS, profile } from '../sim/ai.js';
+const sport = process.argv[2] || 'tt', G = +(process.argv[3] || 6), n = +(process.argv[5] || 2), Ls = Object.keys(LEVELS), pairs = process.argv[4] ? [process.argv[4].split(',')] : [['beginner', 'beginner'], ['intermediate', 'intermediate'], ['professional', 'professional'], ['champion', 'champion'], ['beginner', 'intermediate'], ['intermediate', 'professional'], ['professional', 'champion']];
+for (const [a, b] of pairs) {
+  let ticks = 0, wins = [0, 0], pts = 0, sh = 0, longest = 0, why = {}, names = {}, best = 0, spin = 0, miss = 0, ms = 0, worst = 0, dead = 0;
+  for (let g = 0; g < G; g++) { const w = new World({ sport, n, seed: 100 + g, first: g & 1 }), A = [a, b, a, b].slice(0, n).map((l, i) => new AI(i, profile(l), 9 + g)); A.forEach((x) => x.dress(w.s.pl[x.id])); let k = 0; const t0 = performance.now();
+    while (w.s.phase !== 'over' && k++ < 60 * 60 * 25) { const c = {}; for (const x of A) c[x.id] = x.cmd(w); const q = performance.now(); w.step(c); worst = Math.max(worst, performance.now() - q); for (const e of w.events) { if (e.type === 'point') { pts++; sh += e.shots; longest = Math.max(longest, e.shots); const y = e.why; why[y] = (why[y] || 0) + 1; } if (e.type === 'hit') { names[e.name] = (names[e.name] || 0) + 1; best = Math.max(best, e.kmh); spin = Math.max(spin, e.rpm); } if (e.type === 'swing' && e.air) miss++; } }
+    ms += performance.now() - t0; ticks += k; if (w.s.phase === 'over') wins[w.s.win]++; else { dead++; console.log('STUCK', w.s.phase, w.s.pt, w.s.srv, JSON.stringify(w.s.pl[w.s.srv].sw)); } }
+  console.log(`${a} v ${b}: ${wins} pts ${(pts / G).toFixed(0)} shots/pt ${(sh / pts).toFixed(1)} longest ${longest} best ${best.toFixed(0)}km/h ${spin.toFixed(0)}rpm air ${miss} min/match ${(ticks / 3600 / G).toFixed(1)} us/tick ${(ms * 1000 / ticks).toFixed(0)} worst ${worst.toFixed(1)}ms`); console.log('   ', JSON.stringify(why), JSON.stringify(names));
+}

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Basketball UI test page</title>
+<style>html,body{margin:0;height:100%;background:#0B1324;overflow:hidden}#bg{position:fixed;inset:0;width:100%;height:100%;object-fit:cover}
+#nav{position:fixed;z-index:99;right:8px;top:50%;font:12px monospace;display:flex;flex-direction:column}</style></head>
+<body><img id="bg" alt="" hidden><div id="root"></div>
+<script type="module">
+// TEST PAGE ONLY. The names and numbers below are the design's sample data, used to compare the layout with the reference screens.
+// ?s=<case>  &bg=<image url>  &nav=1 shows a case picker. window.log collects every handler call.
+import { BasketballUI } from '../ui/ui.js';
+import { svgToCourt } from '../ui/court.js';
+const q = new URLSearchParams(location.search);
+const R = (made, att) => ({ made, att });
+const at = (made, l) => l.map(([px, py, longest]) => { const [x, z] = svgToCourt(px, py); return { x, z, made, longest: !!longest }; });
+const shots = [...at(true, [[45, 120], [52, 142], [705, 115], [712, 138], [345, 125], [395, 118], [378, 485], [410, 472], [155, 395], [595, 398], [375, 545, 1]]),
+  ...at(false, [[131, 311], [181, 421], [571, 311], [341, 471], [414, 151]])];
+const board = [['Srijan Das', 28], ['Aarav Roy', 26], ['Ananya Sen', 25], ['Rohan Debnath', 23], ['Kabir Paul', 22]].map((r, i) => ({ name: r[0], value: r[1] + ' / 30', source: i % 2 ? 'device' : 'online' }));
+const SEVEN = ['rivalry', 'horse', 'duel3', 'knockout', 'trick', 'rush', 'ooplab'];
+const me = { name: 'SRIJAN', stamina: .8, hand: 1, ball: 0, anim: { k: 'dribble' } };
+const meter = { type: 'jumper', t: 1.034, T: 1, win: .26 };
+const arc = Array.from({ length: 41 }, (_, i) => { const u = i / 40, f = (a, b, c) => (1 - u) * (1 - u) * a + 2 * u * (1 - u) * b + u * u * c, k = 1024 / 1080, o = (1920 - 1920 * k) / 2; return [(f(1340, 1140, 956) * k + o) / 1920, f(690, 160, 355) * k / 1024]; });
+const mid = (id, player, d) => ({ hud: { kind: id, ...d }, player });
+const CASES = {
+  menu: ['menu', { time: '5:47 PM' }],
+  solo: ['solo', { best: { shootout: 'BEST 22 / 30', around: 'BEST 01:14.2', buzzer: 'STREAK 04' }, cleared: ['fresher', 'shooter', 'wall', 'professor', 'streetballer'] }],
+  king: ['king', { cleared: ['fresher', 'shooter', 'wall', 'professor'] }],
+  lobby: ['lobby', { phase: 'room', code: 'NITA72', modes: SEVEN, players: [{ name: 'SRIJAN', ready: true, ping: 18, you: true }], readyLabel: true }],
+  records: ['records', { updated: '5:47 PM', tabs: [['all', 'All-Time'], ['daily', 'Daily'], ['weekly', 'Weekly'], ['friends', 'Friends'], ['personal', 'Personal'], ['duo', 'Duo Rankings']], lists: { all: { three: board } } }],
+  heatmap: ['heatmap', { name: 'Srijan', shots, longest: 8.9, streak: 7, quality: .91, three: R(5, 8), regions: { paint: R(13, 16), cornerL: R(6.8, 10), cornerR: R(7.2, 10), top: R(11, 18), wingL: R(4.82, 9), wingR: R(5.18, 9) } }],
+  results: ['results', { title: 'CAMPUS 1V1 · FINAL', outcome: 'VICTORY', tone: 'win', score: '11 – 8', best: { text: 'Longest successful shot · 8.4 m' }, stats: [['Field goals', '7/12'], ['Three-pointers', '4/7'], ['Rebounds', 5], ['Steals', 2], ['Blocks', 1], ['Longest shot', '8.4 m', true], ['Best streak', 4]].map(a => ({ label: a[0], value: a[1], accent: a[2] })) }],
+  legend: ['legend', {}],
+  'hud-match': { ...mid('match', me, { you: 8, rival: 6, target: 11, shotClock: 12.4, hints: 'HOLD [LMB] SHOOT · [RMB] CROSSOVER · [SHIFT] SPRINT' }), meter, rel: { label: 'Excellent', dist: 7.2, contest: 0, hold: true } },
+  'hud-shootout': { ...mid('shootout', null, { score: 18, max: 30, clock: 24.6, rack: 4, racks: 5, dots: ['made', 'made', 'miss', 'next', 'money'], note: 'NEXT: MONEY BALL (2 PTS)', hints: 'HOLD [LMB] SHOOT · [E] GRAB NEXT BALL' }), meter: { ...meter, t: 1 } },
+  'hud-horse': mid('horse', null, { youName: 'SRIJAN', letters: [2, 3], objective: '7.8 m · Fadeaway · Bank Shot', prompt: 'YOUR TURN TO MATCH', hints: 'STEP INTO MARKED RING · [R] REPLAY GHOST · [LMB] SHOOT', reticle: false }),
+  'hud-rush': mid('rush', null, { score: 1450, combo: 3, clock: 38, objective: 'COMPLETE AN ALLEY-OOP', status: 'SRIJAN + AARAV · CUTTING TO RIM', lob: { x: .5073, y: .3795, text: '[RMB] LOB TO TEAMMATE' }, reticle: false }),
+  'hud-practice': { ...mid('practice', null, { path: arc, reticle: false, telemetry: { title: 'PREDICTED TELEMETRY', dist: 6.9, angle: 51.4, entry: 46.2, speed: 8.4, spin: 2.8, window: true } }), meter },
+  replay: { rep: { t: 3.4, dur: 5, speed: .25, cam: 'rim', dist: 7.2, angle: 49.8, ballSpeed: 8.6, cams: [{ id: 'rim', label: 'Rim Camera' }, { id: 'side', label: 'Sideline Broadcast' }, { id: 'dunk', label: 'Dunk Replay' }, { id: 'buzzer', label: 'Buzzer Beater' }] } },
+  // no reference
+  'hud-board': { ...mid('match', me, { you: 5, rival: 4, target: 11 }), board: { title: 'CAMPUS 1V1', score: '5 – 4', stats: [{ label: 'Field goals', value: '3/6' }, { label: 'Longest shot', value: '6.9 m', accent: true }, { label: 'Steals', value: 0 }], notes: ['Sample note.'] } },
+  settings: ['settings', { looks: ['you', 'fresher', 'shooter', 'wall', 'professor', 'streetballer', 'giant', 'captain', 'legend'], skins: ['street', 'classic', 'money', 'midnight', 'festive', 'campus'] }], 'settings-new': ['settings', {}], setup: ['setup', {}], duo: ['duo', {}], training: ['training', {}],
+  pause: ['pause', { mode: 'CAMPUS 1V1', score: '8 – 6', heatmap: true }],
+  'solo-empty': ['solo', {}], 'king-empty': ['king', {}], 'king-done': ['king', { cleared: ['fresher', 'shooter', 'wall', 'professor', 'streetballer', 'giant', 'captain'], legendUnlocked: true }],
+  'records-empty': ['records', {}], 'heatmap-empty': ['heatmap', {}], 'heatmap-recs': ['heatmap', { shots, regions: { paint: R(4, 9), mid: R(1, 5), top: R(2, 5) }, recs: [{ text: 'Mid-range is your coldest area.', drill: 'mid' }, { text: 'Hold the release a touch longer.' }] }],
+  'results-empty': ['results', { title: 'KNOCKOUT · FINAL', outcome: 'DEFEAT', tone: 'loss', canReplay: false }],
+  'lobby-idle': ['lobby', {}], 'lobby-connecting': ['lobby', { phase: 'connecting' }], 'lobby-error': ['lobby', { phase: 'error', error: 'That room does not exist or is already full.' }],
+  'lobby-guest': ['lobby', { phase: 'room', code: 'AB12CD', host: false, players: [{ name: '<b>host</b>', ready: false, ping: 41 }, { name: 'you', you: true, ready: true, ping: 35 }] }],
+  'hud-free': mid('free', { ...me, ball: -1, stamina: .15, hand: -1 }, { message: { text: 'Check ball', tone: 'acc' }, objective: 'WIN BY TWO', clock: 184 }),
+  'hud-world': mid('world', me, { score: 4, max: 12, clock: 61.3, rack: 5, racks: 12, combo: 2 }), 'hud-buzzer': mid('buzzer', me, { score: 3, clock: 2.8 }), 'hud-dunk': mid('dunk', me, { score: 0 }),
+};
+window.log = [];
+const ui = window.ui = new BasketballUI(document.getElementById('root'), { on: (a, p) => { window.log.push([a, p]); } });
+window.CASES = CASES;
+window.go = id => {
+  const c = CASES[id];
+  ui.show(null); ui.hud(null); ui.replay(null); ui.meter(null); ui.release(null); ui.scoreboard(null);
+  if (Array.isArray(c)) ui.show(c[0], c[1]);
+  else { if (c.hud) ui.hud(c.hud, c.player); if (c.meter) ui.meter(c.meter); if (c.rel) ui.release(c.rel); if (c.rep) ui.replay(c.rep); if (c.board) ui.scoreboard(c.board); }
+};
+const bg = document.getElementById('bg');
+window.setBg = u => { bg.hidden = !u; if (u) bg.src = u; return u ? bg.decode() : 0; };
+await ui.ready; await window.setBg(q.get('bg')); window.go(q.get('s') || 'menu');
+if (q.get('nav')) { const n = document.createElement('div'); n.id = 'nav'; for (const k in CASES) { const b = document.createElement('button'); b.textContent = k; b.onclick = () => window.go(k); n.append(b); } document.body.append(n); }
+window.READY = true;
+</script></body></html>

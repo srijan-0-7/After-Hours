@@ -1,0 +1,19 @@
+// The player's own bests, shot history and unlocks, kept in this browser. Every number comes from a result event of the simulation.
+const KEY = 'nita-cricket-profile';
+const DEF = { best: {}, shots: [], unlocked: [], league: null, ladder: 0, duo: 0, balls: 0 };
+export const BESTS = { most_runs: ['Most runs in an innings', ''], longest_six: ['Longest six', 'm'], fastest_ball: ['Fastest ball bowled', 'km/h'], derby: ['Derby sixes', ''], target: ['Target Cricket', 'pts'], survival: ['Balls survived', ''], chase: ['Hardest last over', 'off 6'], exit: ['Hardest hit', 'km/h'] };
+export class Profile {
+  constructor(name) { this.name = (name || '').trim().slice(0, 16) || 'You'; this.d = structuredClone(DEF); try { const o = JSON.parse(localStorage.getItem(KEY) || '{}'); for (const k in DEF) if (o[k] !== undefined && typeof o[k] === typeof DEF[k] || k === 'league' && o[k]) this.d[k] = o[k]; } catch { /* a broken store starts again */ } }
+  save() { try { localStorage.setItem(KEY, JSON.stringify(this.d)); } catch { /* storage may be blocked */ } }
+  best(k, v) { if (!(v > 0) || v <= (this.d.best[k]?.v || 0)) return false; this.d.best[k] = { v: Math.round(v * 10) / 10, at: Date.now() }; return true; }
+  unlock(k) { if (this.d.unlocked.includes(k)) return false; this.d.unlocked.push(k); this.save(); return true; }
+  shot(e) { const h = e.shot?.hit; this.d.balls++; this.d.shots.push({ s: e.shot?.id || null, l: e.shot?.late == null ? null : Math.round(e.shot.late * 1000), bx: h ? +h.bx.toFixed(3) : null, by: h ? +h.by.toFixed(3) : null, q: h ? +h.q.toFixed(2) : null, p: h?.part || null, r: e.runs, o: !!e.out, x: h ? Math.round(h.exitKph) : null, v: h ? Math.round((h.batSpeed || 0) * 3.6) : null, az: h ? Math.round(h.az * 57.3) : null }); if (this.d.shots.length > 240) this.d.shots.splice(0, this.d.shots.length - 240); }
+}
+/** Batting numbers and advice from a list of balls (match log or stored shots). */
+export function batting(log) {
+  const n = log.length, hit = log.filter((b) => b.shot?.hit), late = log.map((b) => b.shot?.late).filter((x) => x != null), sum = (a) => a.reduce((x, y) => x + y, 0), runs = sum(log.map((b) => b.runs)); return { balls: n, runs, sr: n ? runs / n * 100 : 0, fours: log.filter((b) => b.runs === 4).length, sixes: log.filter((b) => b.runs === 6).length, dots: n ? log.filter((b) => !b.total && !b.out).length / n * 100 : 0, timing: late.length ? sum(late.map(Math.abs)) / late.length * 1000 : null, bias: late.length ? sum(late) / late.length * 1000 : null, clean: hit.length ? hit.filter((b) => b.shot.hit.q > 0.6).length / hit.length * 100 : null, top: Math.max(0, ...hit.map((b) => b.shot.hit.exitKph)) };
+}
+export function advice(shots) {
+  const L = shots.slice(-40), h = L.filter((s) => s.q != null), t = L.filter((s) => s.l != null); if (t.length < 6) return 'Face a few more balls and advice based on your own shots appears here.'; const avg = (a, f) => a.reduce((x, s) => x + f(s), 0) / (a.length || 1), late = avg(t, (s) => s.l), toe = h.filter((s) => s.by < 0.09).length / (h.length || 1), high = h.filter((s) => s.by > 0.34).length / (h.length || 1), out = h.filter((s) => s.bx > 0.03).length / (h.length || 1), inn = h.filter((s) => s.bx < -0.03).length / (h.length || 1);
+  if (late > 18) return `You let go ${Math.round(late)} ms late on average. Start the stroke a little earlier.`; if (late < -18) return `You let go ${Math.round(-late)} ms early on average. Let the ball come to you.`; if (toe > 0.4) return 'Many hits come off the toe. Go forward (W) to full balls so you reach the pitch.'; if (high > 0.35) return 'Many hits are high on the bat. Go back (S) to short balls.'; if (out > 0.35) return 'You find the outside edge often. Step across (D) to balls wide of off stump, or leave them (F).'; if (inn > 0.35) return 'You find the inside edge often. Give yourself room (A) or aim straighter.'; return 'Your timing is centred. Try a harder help setting or Simulation.';
+}

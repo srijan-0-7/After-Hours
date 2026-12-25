@@ -1,0 +1,323 @@
+<!doctype html><meta charset="utf-8"><title>KP Arcade</title>
+<style>body{margin:0;background:#080810}canvas{display:block;width:100vw;height:100vh}</style>
+<canvas width="640" height="480"></canvas><script>
+const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d',{alpha:false});
+const audio=new AudioContext({sampleRate:44100,latencyHint:'interactive'});
+let next=0,ws,started=false,ring=null;
+// Sound: an audio-thread ring that keeps about 36 ms ready. Browsers only allow it on localhost or https; the LAN link uses timed buffers.
+const RING=`registerProcessor('ring',class extends AudioWorkletProcessor{
+ constructor(o){super();this.n=1<<15;this.b=[new Float32Array(this.n),new Float32Array(this.n)];this.w=0;this.r=0;this.on=false;this.target=sampleRate*o.processorOptions.hold;this.avg=this.target;this.gain=0;this.trim=o.processorOptions.trim;this.under=0;this.drop=0;this.lo=1e9;this.t=0;
+  this.port.onmessage=e=>{const [l,r]=e.data,n=this.n;if(this.w-this.r+l.length>n-256){this.r=this.w-this.target;this.drop++}for(let i=0;i<l.length;i++){const k=(this.w+i)&(n-1);this.b[0][k]=l[i];this.b[1][k]=r[i]}this.w+=l.length;const f=this.w-this.r;if(f>this.target*3){this.r=this.w-this.target;this.avg=this.target;this.drop++}}}
+ process(_,out){const [L,R]=out[0],n=this.n-1,N=L.length;let f=this.w-this.r;if(!this.on&&f>=this.target){this.on=true;this.avg=f}
+  this.avg+=(f-this.avg)*.004;const e=(this.avg-this.target)/this.target,rate=1+Math.max(-.025,Math.min(.025,this.trim+e*.012));if(this.on)this.trim=Math.max(-.02,Math.min(.02,this.trim+e*8e-6));if(this.on)this.lo=Math.min(this.lo,f);
+  for(let i=0;i<N;i++){if(this.on&&this.w-this.r<3){this.on=false;this.under++}
+   const go=this.on?1:0;this.gain+=(go-this.gain)*.02;const p=Math.floor(this.r),u=this.r-p;
+   for(let c=0;c<2;c++){const b=this.b[c],v=b[p&n]+(b[(p+1)&n]-b[p&n])*u;(c?R:L)[i]=v*this.gain}
+   if(this.on)this.r+=rate}
+  if(++this.t%375===0){this.port.postMessage({under:this.under,drop:this.drop,low:this.lo/sampleRate*1000,fill:this.avg/sampleRate*1000});this.lo=1e9}
+  return true}})`;
+audio.audioWorklet?.addModule(URL.createObjectURL(new Blob([RING],{type:'text/javascript'}))).then(()=>{
+ ring=new AudioWorkletNode(audio,'ring',{numberOfInputs:0,outputChannelCount:[2],processorOptions:{hold:.06,trim:0}});
+ ring.port.onmessage=e=>window.soundStats=e.data;ring.connect(audio.destination)
+}).catch(()=>{});
+function play(data,n){
+ const pcm=new Int16Array(data,4,n/2),L=new Float32Array(n/4),R=new Float32Array(n/4);
+ for(let i=0;i<L.length;i++){L[i]=pcm[i*2]/32768;R[i]=pcm[i*2+1]/32768}
+ if(ring)return ring.port.postMessage([L,R],[L.buffer,R.buffer]);
+ const buf=audio.createBuffer(2,L.length,44100);buf.copyToChannel(L,0);buf.copyToChannel(R,1);
+ if(next<audio.currentTime||next>audio.currentTime+.18)next=audio.currentTime+.035;
+ const src=audio.createBufferSource();src.buffer=buf;src.connect(audio.destination);src.start(next);next+=buf.duration
+}
+// Pictures: decoded off the main thread, shown in order, one per refresh. A late one leaves the next waiting, which absorbs
+// the following hiccup; more than two waiting means lag, so the oldest are skipped.
+const waiting=[];let shown=0;
+const stats=window.pictureStats={shown:0,skipped:0};
+function arrive(blob){
+ const slot={bmp:null,bad:false};waiting.push(slot);
+ createImageBitmap(blob).then(b=>slot.bmp=b,()=>slot.bad=true)
+}
+function show(t){
+ requestAnimationFrame(show);
+ while(waiting[0]?.bad)waiting.shift();
+ while(waiting.length>2&&waiting[1].bmp){waiting.shift().bmp?.close();stats.skipped++}
+ if(!waiting[0]?.bmp||t-shown<13&&waiting.length<2)return;
+ const {bmp}=waiting.shift();shown=t;if(canvas.width!==(bmp.displayWidth||bmp.width)||canvas.height!==(bmp.displayHeight||bmp.height)){canvas.width=bmp.displayWidth||bmp.width;canvas.height=bmp.displayHeight||bmp.height}ctx.drawImage(bmp,0,0);bmp.close();stats.shown++;
+ if(!started){started=true;parent.postMessage({booted:true},location.origin)}
+}
+requestAnimationFrame(show);
+let peer,link,timer,lastFrame=0,sequence=0,video,gameName,source,remoteAudio;
+function faces(pair){
+ window.fighters=pair;
+ if(gameName==='duel')pair.forEach((id,tek)=>parent.postMessage({tek,id},location.origin));
+ else parent.postMessage({fighters:pair},location.origin)
+}
+function track(e){
+ const t=e.track;
+ try{e.receiver.jitterBufferTarget=35;e.receiver.playoutDelayHint=.035}catch{}
+ if(t.kind==='audio'){
+   remoteAudio=new Audio();remoteAudio.srcObject=new MediaStream([t]);remoteAudio.autoplay=true;
+   remoteAudio.play().catch(()=>{source=audio.createMediaStreamSource(remoteAudio.srcObject);source.connect(audio.destination)});return
+ }
+ video=document.createElement('video');video.playsInline=true;video.muted=true;video.autoplay=true;
+ video.style.cssText='position:fixed;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none;visibility:hidden';
+ document.body.appendChild(video);
+ video.srcObject=new MediaStream([t]);video.play().catch(()=>{});
+ function draw(now,meta){
+  if(!video)return;
+  if(video.requestVideoFrameCallback)video.requestVideoFrameCallback(draw);else requestAnimationFrame(draw);
+  if(!link||video.readyState<2)return;
+  lastFrame=performance.now();
+  if(canvas.width!==video.videoWidth||canvas.height!==video.videoHeight){canvas.width=video.videoWidth;canvas.height=video.videoHeight}
+  if(!started&&meta&&meta.presentedFrames<3)return;
+  if(video.style.visibility!=='visible'){
+   video.style.visibility='visible';
+   setTimeout(()=>{try{e.receiver.jitterBufferTarget=16;e.receiver.playoutDelayHint=.016}catch{}},850)
+  }
+  stats.shown=meta?.presentedFrames??stats.shown+1;
+  if(!started){started=true;parent.postMessage({booted:true},location.origin)}
+ }
+ draw()
+}
+window.transport='relay';
+function sendInput(data){
+ if(link?.readyState==='open')link.send(data);
+ else if(ws?.readyState===1)ws.send(data)
+}
+window.pad=(k,d)=>{if(started)sendInput(Uint8Array.of(k,+d))};
+async function direct(){
+ if(!window.RTCPeerConnection)return;
+ try{
+  peer=new RTCPeerConnection({iceServers:[{urls:'stun:stun.cloudflare.com:3478'}]});
+  peer.ontrack=track;
+  peer.addTransceiver('video',{direction:'recvonly'});
+  peer.addTransceiver('audio',{direction:'recvonly'});
+  peer.onicecandidate=({candidate:c})=>{
+    if(c?.type==='srflx'&&c.protocol==='udp'&&ws?.readyState===1)ws.send('port:'+c.address+'|'+c.port)
+  };
+  const channel=peer.createDataChannel('play');channel.binaryType='arraybuffer';
+  channel.onmessage=e=>receive(e.data,true);
+  channel.onopen=()=>{waiting.splice(0).forEach(x=>x.bmp?.close());link=channel;window.transport='direct';lastFrame=performance.now();sendInput(Uint8Array.of(253))};
+  channel.onclose=()=>{if(video)video.style.visibility='hidden';remoteAudio?.pause();source?.disconnect();link=null;window.transport='relay';if(ws?.readyState===1)sendInput(Uint8Array.of(253));else gone()};
+  const offer=await peer.createOffer();
+  ws.send('offer:'+offer.sdp);await peer.setLocalDescription(offer)
+ }catch{peer?.close()}
+}
+function receive(data,fast){
+ if(typeof data==='string'){
+  if(data.startsWith('faces:'))faces(data.slice(6).split(',').map(Number));
+  if(data.startsWith('answer:'))peer?.setRemoteDescription({type:'answer',sdp:data.slice(7)}).catch(()=>peer.close());
+  if(data.startsWith('ping:'))window.rtt=Math.round(performance.now()-Number(data.slice(5)));
+  return
+ }
+ if(fast!==(link?.readyState==='open'))return;
+ const id=new DataView(data).getUint32(0,true);
+ if(id<=sequence)return;
+ const ack=new Uint8Array(5);ack[0]=254;new DataView(ack.buffer).setUint32(1,id,true);sendInput(ack);
+ if(id!==sequence+1&&!new Uint8Array(data)[8]){sendInput(Uint8Array.of(253));return}
+ lastFrame=performance.now();sequence=id;
+ window.renderPacket({data:data.slice(4)})
+}
+function monitor(){
+ const badge=document.createElement('output');
+ badge.style.cssText='position:fixed;right:5px;bottom:5px;padding:4px 7px;background:#080b16d9;color:#defc8a;font:12px monospace;z-index:5';
+ document.body.append(badge);
+ let previous=0,time=performance.now();
+ setInterval(async()=>{
+  const now=performance.now(),frames=link&&video?video.getVideoPlaybackQuality().totalVideoFrames:stats.shown;
+  const fps=Math.round(1000*(frames-previous)/(now-time));previous=frames;time=now;
+  let path='WebSocket';
+  if(link&&peer){
+   const report=await peer.getStats(),tr=[...report.values()].find(s=>s.type==='transport');
+   const pair=report.get(tr?.selectedCandidatePairId);
+   path=[pair?.localCandidateId,pair?.remoteCandidateId].some(id=>report.get(id)?.candidateType==='relay')?'TURN':'WebRTC'
+  }
+  badge.textContent=[path,canvas.width+'×'+canvas.height,Math.max(0,fps)+' FPS',window.rtt==null?'':window.rtt+' ms RTT'].join(' · ')
+ },1500)
+}
+function watchSelection(){
+ const templates=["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"].map(s=>Uint8Array.from(atob(s),x=>x.charCodeAt(0)));
+ function match(data){
+  let best=1e9,id=-1;
+  templates.forEach((a,i)=>{
+   for(const flip of [false,true]){
+    let diff=0;
+    for(let j=0;j<a.length&&diff<best;j++){
+     const x=Math.floor(j/3)%12;
+     diff+=Math.abs(a[j]-data[(Math.floor(j/36)*12+(flip?11-x:x))*4+j%3])
+    }
+    if(diff<best){best=diff;id=i}
+   }
+  });
+  return [id,best/504]
+ }
+
+ const small=document.createElement('canvas');small.width=12;small.height=14;
+ const c=small.getContext('2d',{willReadFrequently:true}),prev=[-1,-1],pair=[-1,-1];
+ const scan=setInterval(()=>{
+  const source=link&&video?.readyState>=2?video:canvas;
+  const w=source.videoWidth||source.width,h=source.videoHeight||source.height;
+  if(!started||!w||!h)return;
+  for(const side of [0,1]){
+   c.drawImage(source,(side?.593:.104)*w,.147*h,.303*w,.48*h,0,0,12,14);
+   const [id,error]=match(c.getImageData(0,0,12,14).data);
+   if(error>29){prev[side]=-1;continue}
+   if(prev[side]===id&&pair[side]!==id){pair[side]=id;faces(pair.slice())}
+   prev[side]=id
+  }
+ },210);
+ addEventListener('pagehide',()=>clearInterval(scan))
+}
+let choice,prepared=false;
+function launch(){
+ if(!choice||!prepared||ws.readyState!==1)return;
+ ws.send('play:'+JSON.stringify(choice));choice=null;lastFrame=performance.now();
+ timer=setInterval(()=>{
+  sendInput('ping:'+performance.now());
+  if(link&&performance.now()-lastFrame>8000&&!document.hidden)peer.close()
+ },1000)
+}
+let reached=false;
+function prepare(){
+ // On Cloudflare the pages come from there and only the game itself comes from the arcade PC.
+ ws=new WebSocket((window.arcadeHome||(location.protocol==='https:'?'wss://':'ws://')+location.host)+'/naomi');
+ ws.binaryType='arraybuffer';
+ ws.onmessage=e=>receive(e.data,false);
+ ws.onopen=async()=>{
+  reached=true;
+  ws.send(JSON.stringify({warm:true}));
+  await direct();
+  prepared=true;launch()
+ };
+ // The campus socket can drop while the game's own connection is fine. Only a real goodbye ends the game then.
+ ws.onclose=e=>{if(!e.wasClean&&link?.readyState==='open')return;gone()}
+}
+function gone(){
+ clearInterval(timer);peer?.close();
+ if(gameName&&!window.over){window.over=true;parent.postMessage({lost:true,closed:!reached},location.origin)}
+}
+window.begin=(id,mid,game='mvsc2',seat=0)=>{
+ if(gameName)return;gameName=game;audio.resume();
+ if(game==='duel')watchSelection();
+ if(new URLSearchParams(parent.location.search).has('stats'))monitor();
+ if(window.packed){
+  choice={id,mid,game,seat,protocol:2};
+  if(!ws)prepare();
+  else if(ws.readyState>=2){location.reload();return}
+  remoteAudio?.play().catch(()=>{});launch()
+ }else{
+  ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/naomi');ws.binaryType='arraybuffer';
+  ws.onopen=()=>ws.send(JSON.stringify({id,mid,game}));
+  ws.onclose=()=>parent.postMessage({lost:true},location.origin)
+ }
+ let decoder,stamp=0;
+ if(window.packed&&window.VideoDecoder){
+  decoder=new VideoDecoder({output:bmp=>{
+    if(document.hidden){bmp.close();return}
+    waiting.push({bmp});while(waiting.length>3)waiting.shift().bmp.close()
+  },error:()=>ws.close()});
+  decoder.configure({codec:'vp8',optimizeForLatency:true})
+ }
+ ws.onmessage=e=>window.packed?receive(e.data,false):window.renderPacket(e);
+ window.renderPacket=({data})=>{
+  if(decoder){
+   const v=new DataView(data),len=v.getUint32(0,true),tag=v.getUint8(5),pos=6+tag;
+   if(tag){
+    const pair=[v.getUint8(8),v.getUint8(9)];
+    if(!window.fighters||fighters[0]!==pair[0]||fighters[1]!==pair[1]){
+     window.fighters=pair;
+     if(game==='duel')pair.forEach((id,tek)=>parent.postMessage({tek,id},location.origin));
+     else parent.postMessage({fighters:pair},location.origin)
+    }
+   }
+   if(len&&audio.state==='running'){
+    const samples=new Int16Array(2+len*8);
+    for(let i=0;i<len;i++){
+     const u=255-v.getUint8(pos+i),m=(((u&15)*8+132)<<((u>>4)&7))-132;
+     // glide to each new value: steps would add a harsh whistle
+     const to=u&128?-m:m,from=window.lastTone||0;for(let k=0;k<4;k++)samples[2+i*8+k*2]=samples[3+i*8+k*2]=from+(to-from)*(k+1)/4;window.lastTone=to
+    }
+    play(samples.buffer,len*16)
+   }
+   decoder.decode(new EncodedVideoChunk({type:v.getUint8(4)?'key':'delta',timestamp:stamp+=16667,data:new Uint8Array(data,pos+len)}));
+   return
+  }
+  if(window.packed)return;
+  const n=new DataView(data).getUint32(0,true);
+  if(n&&audio.state==='running')play(data,n);
+  const tail=new Uint8Array(data,data.byteLength-4);
+  const tagged=tail[0]===77&&tail[1]===50;
+  if(tagged&&(!window.fighters||fighters[0]!==tail[2]||fighters[1]!==tail[3])){
+   window.fighters=[tail[2],tail[3]];
+   if(game==='duel')fighters.forEach((id,tek)=>parent.postMessage({tek,id},location.origin));else parent.postMessage({fighters},location.origin)
+  }
+  const blob=new Blob([new Uint8Array(data,n+4,data.byteLength-n-4-(tagged?4:0))],{type:'image/jpeg'});
+  if(document.hidden)waiting.splice(0).forEach(w=>w.bmp?.close());   // hidden pages do not repaint: do not pile up
+  arrive(blob)
+ }
+};
+if(window.packed&&window.parent!==window)prepare();
+addEventListener('pagehide',()=>{clearInterval(timer);peer?.close();ws?.close()})
+</script>
+<!-- roster -->
+<script>
+// Move inputs: zachd.com/mvc2/movelists/mvc2.html. IDs: zachd.com/mvc2/data/anotak/.
+window.roster={
+0:["Ryu", [["Fireball", "\u2193\u2198\u2192+punch (air)", 0], ["Dragon Punch", "\u2192\u2193\u2198+punch", 0], ["Hurricane Kick", "\u2193\u2199\u2190+kick (air)", 0], ["Super Fireball", "\u2193\u2198\u2192+J+K (air)", 1], ["Vacuum Hurricane", "\u2193\u2199\u2190+U+I", 1], ["Super Dragon Punch", "\u2192\u2193\u2198+J+K", 3]]],
+1:["Zangief", [["Banishing Punch", "\u2192\u2193\u2198+punch", 0], ["Spinning Lariat", "J+K (air)", 0], ["Short Lariat", "U+I (air)", 0], ["Spinning Pile Driver", "\u00be turn+punch (air)", 0], ["Siberian Grab", "\u2190\u2199\u2193\u2198\u2192+kick", 0], ["Air Grab", "\u2192\u2193\u2198+kick", 0], ["Mega Zangief Transform", "\u2190\u2193\u2199+U", 1], ["Final Atomic Buster", "\u00be turn+J+K", 1], ["Ultra Final Atomic Buster", "\u00be turn+U+I", 3]]],
+2:["Guile", [["Sonic Boom", "charge \u2190, \u2192+punch", 0], ["Somersault Kick", "charge \u2193, \u2191+kick", 0], ["Blade Slice", "\u2193,\u2191+kick (air only)", 0], ["Sonic Hurricane", "\u2193\u2198\u2192+J+K", 1], ["Crossfire Assault", "\u2193\u2198\u2192+U+I (air only)", 1], ["Somersault Strike", "\u2193\u2199\u2190+U+I", 1]]],
+3:["Morrigan", [["Soul Fist", "\u2193\u2198\u2192+punch (air)", 0], ["Shadow Blade", "\u2192\u2193\u2198+punch (air)", 0], ["Vector Drain", "\u2192\u2198\u2193\u2199\u2190+punch", 0], ["Shell Kick", "\u2193\u2199\u2190+kick (air only)", 0], ["Soul Eraser", "\u2193\u2198\u2192+J+K", 1], ["Silhouette Blade", "\u2192\u2193\u2198+J+K", 1], ["Darkness Illusion", "\u2193\u2198\u2192+U+I (air)", 1]]],
+4:["Anakaris", [["Mummy Wrap", "\u2193\u2198\u2192+punch (air, unblockable)", 0], ["Coffin Drop", "\u2193,\u2193+any (air)", 0], ["Monsterification", "\u2193\u2198\u2192+kick (air only)", 0], ["Pharaoh Magic", "I,J,\u2193,K,U (air)", 1], ["Pharaoh Illusion", "J,J,\u2192,U+K", 1], ["Pharaoh Cobra Blow", "\u2190,\u2192+J+K (air)", 1], ["Sarcophagus Holocaust", "\u2193,\u2193+J+K (air)", 1]]],
+5:["Strider", [["Charging Slash", "\u2193\u2198\u2192+punch", 0], ["Air Charging Slash", "\u2193\u2198\u2192+any (air only)", 0], ["Standing Slash", "\u2192\u2193\u2198+any", 0], ["Air Standing Slash", "\u2192\u2193\u2198+punch (air only)", 0], ["Warp", "\u2190\u2193\u2199+any", 0], ["Wall Cling", "\u2193\u2199\u2190+punch", 0], ["Teleport Strike", "\u2193\u2199\u2190+kick", 0], ["Formation A", "\u2193\u2198\u2192+kick", 0], ["Formation B", "charge \u2190,\u2192+punch (repeat to fire,air)", 0], ["Formation C", "charge \u2190,\u2192+kick", 0], ["Oroborous", "\u2193\u2198\u2192+J+K (+punch...)", 1], ["Ragnarok", "\u2192\u2193\u2198+J+K", 1], ["Legion", "\u2193\u2198\u2192+U+I", 1]]],
+6:["Cyclops", [["Optic Blast", "\u2193\u2198\u2192+punch (air)", 0], ["Gene Splice", "\u2192\u2193\u2198+punch", 0], ["Optic Sweep", "\u2192,\u2198,\u2193+punch", 0], ["Cyclone Kick", "\u2193\u2199\u2190+kick", 0], ["Charging Punch", "Charge \u2190,\u2192+punch", 0], ["Neckbreaker", "Charge \u2190,\u2192+kick", 0], ["Mega Optic Blast", "\u2193\u2198\u2192+J+K (air)", 1], ["Optic Array", "\u2193\u2198\u2192+U+I (air)", 1]]],
+7:["Wolverine", [["Berserker Barrage", "\u2193\u2198\u2192+punch (tap punch rapidly)", 0], ["Berserker Slash", "\u2193\u2199\u2190+punch", 0], ["Tornado Claw", "\u2192\u2193\u2198+punch (tap punch rapidly)", 0], ["Drill Claw", "direction+U+K (air)", 0], ["Berserker Barrage X", "\u2193\u2198\u2192+J+K", 1], ["Weapon X", "\u2192\u2193\u2198+J+K", 1], ["Fatal Claw", "\u2192\u2193\u2198+U+I (air)", 1], ["Admantium Rage", "\u2193\u2198\u2192+U+I", 1]]],
+8:["Psylocke", [["Psi Blast", "\u2193\u2198\u2192+punch (air)", 0], ["Psi Blade", "\u2193\u2198\u2192+kick (air)", 0], ["Teleport", "\u2192\u2198\u2193\u2199\u2190+any (air)", 0], ["Psi Thrust", "\u2193\u2198\u2192+J+K (air)", 1], ["Maelstrom", "\u2193\u2198\u2192+U+I", 1], ["Butterfly Swarm", "\u2193\u2199\u2190+U+I (air)", 1]]],
+9:["Iceman", [["Ice Beam", "\u2193\u2198\u2192+punch (air)", 0], ["Ice Avalanche", "\u2193\u2198\u2192+kick (air)", 0], ["Ice Fist", "\u2193\u2199\u2190+punch", 0], ["Artic Attack", "\u2193\u2198\u2192+J+K", 1]]],
+10:["Rogue", [["Charging Punch", "\u2193\u2198\u2192+punch (air)", 0], ["Rising Punch", "\u2192\u2193\u2198+punch", 0], ["Delayed Diving Punch", "\u2192\u2193\u2198+kick", 0], ["Power Drain", "\u2193\u2199\u2190+kick (air, unblockable)", 0], ["Goodnight, Sugah", "\u2193\u2198\u2192+J+K", 1]]],
+11:["Captain America", [["Shield Slash", "\u2193\u2198\u2192+punch (air)", 0], ["Stars and Stripes", "\u2192\u2193\u2198+punch", 0], ["Charging Star", "\u2193\u2198\u2192+kick", 0], ["Cartwheel", "\u2192\u2198\u2193\u2199\u2190+punch", 0], ["Final Justice", "\u2193\u2198\u2192+J+K", 1], ["Hyper Charging Star", "\u2193\u2198\u2192+U+I", 1], ["Hyper Stars And Stripes", "\u2192\u2193\u2198+J+K", 1]]],
+12:["Spider-Man", [["Web ball", "\u2193\u2198\u2192+punch (air)", 0], ["Web throw", "\u2193\u2199\u2190+punch", 0], ["Web Swing", "\u2193\u2199\u2190+kick (air)", 0], ["Spider Sting", "\u2192\u2193\u2198+punch", 0], ["Maximum Spider", "\u2193\u2198\u2192+J+K (air)", 1], ["Crawler Assault", "\u2193\u2198\u2192+U+I", 1], ["Ultimate Web Throw", "\u2193\u2199\u2190+J+K", 1]]],
+13:["Hulk", [["Gamma Toss", "\u2193\u2198\u2192+punch", 0], ["Gamma Tornado", "\u2193\u2199\u2190+punch", 0], ["Gamma Charge", "charge \u2190,\u2192+kick", 0], ["Rising Gamma Charge", "charge \u2193,\u2191+kick", 0], ["Gamma Wave", "\u2193\u2198\u2192+J+K", 1], ["Gamma Crush", "\u2193\u2199\u2190+J+K", 1], ["Gamma Rain", "\u2193\u2198\u2192+U+I", 1]]],
+14:["Venom", [["Venom Fang", "\u2193\u2198\u2192+punch (air)", 0], ["Web Throw", "\u2192\u2198\u2193\u2199\u2190+punch", 0], ["Venom Rush", "\u2193\u2198\u2192+kick", 0], ["Venom Web", "\u2193\u2198\u2192+J+K", 1], ["Death Bite", "\u2193\u2198\u2192+U+I", 1]]],
+15:["Dr. Doom", [["Plasma Beam", "\u2193\u2198\u2192+punch (air)", 0], ["Photon Shot", "\u2192\u2198\u2193\u2199\u2190+punch (air)", 0], ["Molecular Shield", "\u2192\u2198\u2193\u2199\u2190+kick", 0], ["Flight", "\u2193\u2199\u2190+U+I (again to cancel)", 0], ["Electric Cage", "\u2193\u2198\u2192+J+K", 1], ["Sphere Flame", "\u2193\u2198\u2192+U+I", 1], ["Photon Array", "\u2192\u2198\u2193\u2199\u2190+J+K (air)", 1]]],
+16:["Tron Bonne", [["Kobun Attack", "\u2193\u2198\u2192+punch", 0], ["Bonne Rush", "\u2193\u2198\u2192+kick (air)", 0], ["Kobun Launcher", "\u2192\u2193\u2198+punch", 0], ["Kobun Rush", "\u2193\u2198\u2192+J+K", 1], ["King Kobun", "\u2193\u2199\u2190+J+K", 1]]],
+17:["Jill", [["Shoulder Rush", "\u2193\u2198\u2192+punch (air)", 0], ["Gun Counter", "\u2192\u2198\u2193\u2199\u2190+punch", 0], ["Grenade Launcher", "\u2192\u2193\u2198+punch", 0], ["Animal Summon", "\u2193\u2198\u2192+kick", 0], ["Zombie Summon", "\u2193\u2199\u2190+kick", 0], ["Hyper Fiery Dash", "\u2193\u2198\u2192+J+K (air)", 1], ["Rocket Launcher", "\u2193\u2198\u2192+U+I", 1], ["Tyrant Attack", "\u2193\u2199\u2190+U+I", 1]]],
+18:["Hayato", [["Walking Slash", "\u2193\u2198\u2192+punch", 0], ["Rising Slash", "\u2192\u2193\u2198+punch (air)", 0], ["Sword Slash", "\u2193\u2198\u2192+J+K", 1], ["Sword Shockwave", "\u2193\u2198\u2192+U+I", 1], ["Plasma Field", "\u2193\u2199\u2190+U+I (air)", 1], ["Black Hayato", "J,K,\u2190,U,I", 3]]],
+19:["Ruby Heart", [["Cheval Seller", "\u2193\u2198\u2192+punch, aim+punch \u00d72 (air)", 0], ["Treasure Ghost", "\u2193\u2199\u2190+kick", 0], ["Fountain", "\u2193\u2198\u2192+kick", 0], ["Anchor Catch", "\u2193\u2199\u2190+punch", 0], ["Flan Mer", "\u2193\u2198\u2192+J+K, aim+punch \u00d74 (air)", 1], ["Ghost Ship", "\u2193\u2199\u2190+U+I", 1], ["Millions Of Ghosts", "\u2193\u2198\u2192+U+I", 1], ["Barrel Trick", "I,J,\u2193,U,K", 1]]],
+20:["SonSon", [["Thousand Staff Strike", "Tap punch rapidly  (air)", 0], ["3 Monkeys", "\u2193\u2198\u2192+punch (air)", 0], ["Staff Uppercut", "\u2192\u2193\u2198+punch (air)", 0], ["Bag Suck", "\u2192\u2198\u2193\u2199\u2190+punch", 0], ["Wall Climb", "\u2193\u2199\u2190+kick", 0], ["Ground Crawl", "\u2190\u2199\u2193\u2198\u2192+kick", 0], ["Staff Slam", "\u2193\u2198\u2192+J+K (air)", 1], ["Pow", "\u2193\u2198\u2192+U+I", 1], ["Giant Monkey", "\u2193\u2199\u2190+J+K", 1]]],
+21:["Amingo", [["Spinning Charge", "\u2193\u2198\u2192+punch (air)", 0], ["Diagonal Spinning Charge", "\u2193\u2199\u2190+punch", 0], ["Throwing Plant", "\u2193\u2199\u2190+kick (unblockable)", 0], ["Punching Plant", "\u2193\u2198\u2192+U", 0], ["Kicking Plant", "\u2193\u2198\u2192+I", 0], ["Maraca Plant", "\u2193\u2199\u2190+J+K", 1], ["Vine Tower", "\u2193\u2198\u2192+U+I", 1]]],
+22:["Marrow", [["Bone-erang", "\u2193\u2198\u2192+punch (air)", 0], ["Ride & Slash", "\u2192\u2198\u2193\u2199\u2190+punch (air)", 0], ["Richochet Slash", "\u2193\u2199\u2190+kick", 0], ["Towering Spine", "\u2192\u2193\u2198+punch", 0], ["Stinger Bones", "\u2193\u2198\u2192+J+K", 1], ["Bone Burst", "\u2193\u2199\u2190+J+K (air)", 1]]],
+23:["Cable", [["Viper Beam", "\u2193\u2198\u2192+punch (air)", 0], ["Scimitar", "\u2192\u2193\u2198+punch", 0], ["Psi-Charge", "\u2193\u2199\u2190+punch", 0], ["Crackdown", "\u2193\u2198\u2192+kick", 0], ["Grenade", "\u2193\u2199\u2190+kick (air)", 0], ["Hyper Viper", "\u2193\u2198\u2192+J+K (air)", 1], ["Time Flip", "\u2193\u2198\u2192+U+I", 1]]],
+27:["Chun-Li", [["Kioken", "\u2190\u2199\u2193\u2198\u2192+punch", 0], ["Lightning Kick", "Tap kick rapidly (air)", 0], ["Rising Bird Kick", "\u2192\u2193\u2198+kick", 0], ["Split Kick", "\u2192\u2198\u2193\u2199\u2190+kick", 0], ["Kikosho", "\u2193\u2198\u2192+J+K", 1], ["Thousand Burst Kick", "\u2193\u2198\u2192+U+I", 1], ["Super Bird Kick", "\u2192\u2193\u2198+U+I", 1]]],
+28:["Mega Man", [["Use Powerup", "\u2193\u2198\u2192+punch", 0], ["Rockball Powerup", "\u2193\u2198\u2192+kick", 0], ["Tornado Powerup", "\u2192\u2193\u2198+kick", 0], ["Leaf Powerup", "\u2193\u2199\u2190+kick", 0], ["Mega Uppercut", "\u2192\u2193\u2198+punch (air)", 0], ["Mega Buster", "K (hold to charge, air)", 0], ["Hyper Rockman", "\u2193\u2199\u2190+J+K (air)", 1], ["Rush Drill", "\u2193\u2198\u2192+U+I", 1], ["Beat Plane", "\u2193\u2199\u2190+U+I (air)", 1]]],
+29:["Roll", [["Fireball", "\u2193\u2198\u2192+punch (air)", 0], ["Use Powerup", "\u2193\u2199\u2190+punch", 0], ["Flowers", "\u2192\u2193\u2198+punch (air)", 0], ["Rockball Powerup", "\u2193\u2198\u2192+kick", 0], ["Tornado Powerup", "\u2192\u2193\u2198+kick", 0], ["Leaf Powerup", "\u2193\u2199\u2190+kick", 0], ["Hyper Roll", "\u2193\u2199\u2190+J+K (air)", 1], ["Rush Drill", "\u2193\u2198\u2192+U+I", 1], ["Beat Plane", "\u2193\u2199\u2190+U+I", 1]]],
+30:["Akuma", [["Fireball", "\u2193\u2198\u2192+punch (air)", 0], ["Dragon Punch", "\u2192\u2193\u2198+punch", 0], ["Hurricane Kick", "\u2193\u2199\u2190+kick (air)", 0], ["Warp", "\u2192\u2193\u2198/\u2190\u2193\u2199+J+K/U+I", 0], ["Sliding kick", "\u2193\u2198\u2192+kick (air only)", 0], ["Super Dragon Punch", "\u2193\u2198\u2192+J+K", 1], ["Super Fireball", "\u2193\u2199\u2190+J+K", 1], ["Super Fireball", "\u2193\u2198\u2192+J+K (air only)", 1], ["Super Hurricane", "\u2193\u2199\u2190+U+I", 1], ["Raging Demon", "J,J,\u2192,U+K", 3]]],
+31:["B.B. Hood", [["Smile Missile", "Charge \u2190,\u2192 + any", 0], ["Happy Missle", "Charge \u2193,\u2191+punch", 0], ["Champagne Fire", "\u2192\u2193\u2198+punch", 0], ["Champagne Fire", "\u2192\u2193\u2198+kick (air)", 0], ["Shyness Strike", "\u2193\u2199\u2190+punch", 0], ["Ground Crawl", "\u2193,\u2193+U+I", 0], ["Cool Hunting", "\u2193\u2198\u2192+J+K", 1], ["Memories Of Gramma", "\u2190\u2199\u2193\u2198\u2192+U+I", 1], ["Hyper Apple For You", "\u2192\u2198\u2193\u2199\u2190+U+I", 1]]],
+32:["Felicia", [["Rolling Buckler", "\u2193\u2198\u2192+punch (+any)", 0], ["Sand Splash", "\u2193\u2198\u2192+kick", 0], ["Cat Spike", "\u2192\u2193\u2198+punch", 0], ["Delta Kick", "\u2192\u2193\u2198+kick (air)", 0], ["Hell Cat", "\u2192\u2198\u2193\u2199\u2190+kick", 0], ["Dancing Flash", "\u2193\u2198\u2192+J+K", 1], ["Hyper Sand Flash", "\u2193\u2198\u2192+U+I", 1], ["Please Help Me", "\u2193\u2199\u2190+U+I", 1]]],
+33:["Charlie", [["Sonic Boom", "charge \u2190, \u2192+punch", 0], ["Flash Kick", "charge \u2193, \u2191+kick", 0], ["Blade Slice", "\u2191,\u2197,\u2192+kick (air only)", 0], ["Sonic Break", "\u2193\u2198\u2192+J+K", 1], ["Crossfire Blitz", "\u2193\u2198\u2192+U+I", 1], ["Somersault Justice", "\u2193\u2199\u2190+U+I", 1]]],
+34:["Sakura", [["Charging Dragon Punch", "\u2193\u2198\u2192+punch (air)", 0], ["Fireball", "\u2193\u2199\u2190+punch (air)", 0], ["Hurricane Kick", "\u2193\u2199\u2190+kick (air)", 0], ["Sakura Beat-Down", "\u2193\u2198\u2192+J+K", 1], ["Super Fireball", "\u2193\u2199\u2190+J+K", 1], ["Super Hurricane", "\u2193\u2199\u2190+U+I", 1], ["Evil Sakura Transform", "\u2190\u2193\u2199+U", 3]]],
+35:["Dan", [["Fireball", "\u2193\u2198\u2192+punch", 0], ["Dragon Punch", "\u2192\u2193\u2198+punch", 0], ["Hurricane Kick", "\u2193\u2199\u2190+kick (air)", 0], ["Autograph", "\u2193\u2198\u2192+kick", 0], ["Rolling Taunt", "\u2193\u2198\u2192/\u2193\u2199\u2190 + Enter", 0], ["Super Fireball", "\u2193\u2198\u2192+J+K", 1], ["Vacuum Flail Attack", "\u2193\u2199\u2190+U+I", 1], ["Super Dragon Punch", "\u2193\u2198\u2192+U+I", 1], ["Super Taunt", "\u2193\u2198\u2192,\u2193\u2198\u2192+Enter", 1], ["Raging Demon", "K,U,hold away,J,J", 3]]],
+36:["Cammy", [["Cannon Drill", "\u2193\u2198\u2192+kick (air)", 0], ["Spinning Knuckle", "\u2193\u2198\u2192+punch", 0], ["Thrust Kick", "\u2192\u2193\u2198+kick", 0], ["Cannon Counter", "\u2193\u2199\u2190+punch", 0], ["Dive Kick", "\u2193\u2199\u2190+kick (air only)", 0], ["Hooligan Jump", "\u2193\u2199\u2190+kick", 0], ["Spin Drive Smasher", "\u2193\u2198\u2192+U+I", 1], ["Maximum Cammy", "\u2193\u2199\u2190+J+K", 1], ["Reverse Shaft Breaker", "\u2193\u2199\u2190+U+I", 1]]],
+37:["Dhalsim", [["Fireball", "\u2193\u2198\u2192+punch (air)", 0], ["Yoga Flame", "\u2193\u2199\u2190+punch", 0], ["Yoga Blast", "\u2193\u2199\u2190+kick", 0], ["Yoga Teleport", "\u2192\u2193\u2198/\u2190\u2193\u2199+J+K/U+I (air)", 0], ["Flight", "\u2193\u2199\u2190+U+I (again to cancel)", 0], ["Yoga Inferno", "\u2193\u2198\u2192+J+K (air)", 1], ["Yoga Strike", "\u2193\u2198\u2192+U+I", 1]]],
+38:["M. Bison", [["Psycho Shot", "\u2190\u2199\u2193\u2198\u2192+punch", 0], ["Psycho Grenade", "\u2192\u2198\u2193\u2199\u2190+punch", 0], ["Leg Press", "\u2193\u2198\u2192+kick (air)", 0], ["Flight", "\u2193\u2199\u2190+U+I (air, again to stop)", 0], ["Teleport", "\u2192\u2193\u2198+any (air)", 0], ["Head Stomp", "charge \u2193, \u2191+any, again w/direction+punch (air)", 0], ["Psycho Crusher", "\u2193\u2198\u2192+J+K (air)", 1], ["Psycho Explosion", "\u2192\u2198\u2193\u2199\u2190+J+K", 1], ["Leg Press Nightmare", "\u2193\u2198\u2192+U+I", 1]]],
+39:["Ken", [["Fireball", "\u2193\u2198\u2192+punch (air)", 0], ["Dragon Punch", "\u2192\u2193\u2198+punch (air)", 0], ["Hurricane Kick", "\u2193\u2199\u2190+kick (air)", 0], ["Ground Roll", "\u2193\u2199\u2190+punch", 0], ["Super Dragon Punch", "\u2193\u2198\u2192+J+K", 1], ["Vacuum Dragon Punch", "\u2193\u2198\u2192+U+I", 1], ["Super Kicks", "\u2193\u2199\u2190+U+I", 1]]],
+40:["Gambit", [["Kinetic Card", "\u2193\u2198\u2192+punch (air)", 0], ["Trick Card", "\u2193\u2199\u2190+punch", 0], ["Cajun Strike", "\u2192\u2193\u2198+punch", 0], ["Staff Attack", "charge \u2193,\u2191+any", 0], ["Royal Flush", "\u2193\u2198\u2192+J+K", 1], ["Cajun Explosion", "\u2193\u2198\u2192/\u2193\u2199\u2190+U+I", 1]]],
+41:["Juggernaut", [["Earthquake", "\u2192,\u2198,\u2193+punch", 0], ["Juggernaut Punch", "\u2190\u2199\u2193\u2198\u2192+punch", 0], ["Cyttorak Power-up", "\u2192\u2193\u2198+J+K", 0], ["Juggernaut Splash", "\u2190\u2199\u2193\u2198\u2192+kick (air)", 0], ["Juggernaut Headcrush", "\u2193\u2198\u2192+J+K", 1]]],
+42:["Storm", [["Whirlwind", "\u2193\u2198\u2192+kick (air)", 0], ["Double Typhoon", "\u2192\u2198\u2193\u2199\u2190+kick (air)", 0], ["Lightning Sphere", "\u2193\u2199\u2190+punch (air)", 0], ["Lightning Drill", "direction+U+K (air)", 0], ["Flight", "\u2193\u2199\u2190+U+I (air, again to cancel)", 0], ["Lightning Storm", "\u2190\u2199\u2193\u2198\u2192+J+K (air)", 1], ["Hail Storm", "\u2193\u2199\u2190+J+K", 1]]],
+43:["Sabretooth", [["Berserker Claw", "\u2193\u2198\u2192+punch", 0], ["Berserker Jump", "\u2192\u2198\u2193\u2199\u2190+punch", 0], ["Birdie Gun", "\u2192\u2198\u2193\u2199\u2190+kick", 0], ["Berserker Claw X", "\u2193\u2198\u2192+J+K", 1], ["Weapon X", "\u2192\u2193\u2198+J+K", 1], ["Birdie Gun", "\u2192\u2198\u2193\u2199\u2190+U+I", 1]]],
+44:["Magneto", [["Shield Disruptor", "\u2190\u2199\u2193\u2198\u2192+punch (air)", 0], ["Magnetic Blast", "\u2191,\u2197,\u2192+punch (air only)", 0], ["Forcefield", "\u2190\u2199\u2193\u2198\u2192+kick", 0], ["Hyper-grav", "\u2192\u2198\u2193\u2199\u2190+kick (air)", 0], ["Flight", "\u2193\u2199\u2190+U+I (air, again to cancel)", 0], ["Magnetic Shockwave", "\u2193\u2198\u2192+J+K", 1], ["Magnetic Tempest", "\u2193\u2198\u2192+U+I (air)", 1]]],
+45:["Shuma-Gorath", [["Mystic Stare", "charge \u2190, \u2192+punch", 0], ["Mystic Smash", "charge \u2190, \u2192+kick (air)", 0], ["Mystic Slam", "\u2192\u2198\u2193\u2199\u2190+kick", 0], ["The Spawning", "\u2193\u2198\u2192+U+I", 1], ["Chaos Dimension", "\u2193\u2198\u2192+J+K", 3]]],
+46:["War Machine", [["Shoulder Missle", "\u2193\u2198\u2192+punch (air)", 0], ["Shoulder Missle", "\u2193\u2198\u2192+kick", 0], ["Smart Bomb", "U+K (air)", 0], ["Repulsor Blast", "\u2192\u2198\u2193\u2199\u2190+punch", 0], ["Flight", "\u2193\u2199\u2190+U+I (air)", 0], ["Proton Cannon", "\u2193\u2198\u2192+J+K", 1], ["War Destroyer", "\u2193\u2198\u2192+U+I", 1]]],
+47:["Silver Samurai", [["Shuriken", "\u2193\u2198\u2192+punch (air)", 0], ["Endless Slashes", "\u2192\u2193\u2198+punch", 0], ["Endless Slashes", "Tap J repeatedly and rapidly", 0], ["Triple Shuriken", "\u2193\u2198\u2192+J+K", 1], ["Lightning Strike", "\u2193\u2198\u2192+U+I", 1], ["Lightning Sword", "\u2193\u2199\u2190+punch", 1], ["Ice Sword", "\u2193\u2199\u2190+U", 1], ["Flame Sword", "\u2193\u2199\u2190+I", 1]]],
+48:["Omega Red", [["Carbnadium Coil", "\u2193\u2198\u2192+punch/J+K (air)", 0], ["Carbnadium Coil", "\u2193\u2198\u2192+kick/U+I (air only)", 0], ["Omega Strike", "\u2193\u2198\u2192+kick/U+I (\u2190+kick or \u2193+punch)", 0], ["Omega Destroyer", "\u2193\u2199\u2190+J+K", 1], ["Carbnadium Smash", "\u2193\u2199\u2190+J+K (air only)", 1]]],
+49:["Spiral", [["Six Hand Grapple", "\u2192\u2193\u2198+punch", 0], ["Dancing Sword", "\u2192\u2198\u2193\u2199\u2190+punch (air)", 0], ["Teleport Dance", "\u2193\u2199\u2190+U, hold direction+any (air)", 0], ["Kyuukouka Dance", "\u2193\u2199\u2190+I (air only)", 0], ["Stampede Sword", "\u2193\u2198\u2192+J+K", 1], ["Power Dance", "\u2193\u2198\u2192+U+I (air)", 1], ["Speed Dance", "\u2193\u2199\u2190+U+I (air)", 1], ["Metamorphose", "\u2193\u2199\u2190+J+K", 3]]],
+50:["Colossus", [["Giant Swing", "\u2193\u2198\u2192+punch (air)", 0], ["Power Tackle", "\u2193\u2198\u2192+kick (air)", 0], ["Super Dive", "\u2193\u2198\u2192+J+K, \u2193+any to dive (air)", 1], ["Super Armor", "\u2193\u2199\u2190+J+K", 1]]],
+51:["Iron Man", [["Shoulder Cannon", "\u2193\u2198\u2192+punch (air)", 0], ["Smart Bomb", "U+K (air)", 0], ["Repulsor Blast", "\u2192\u2198\u2193\u2199\u2190+punch", 0], ["Flight", "\u2193\u2199\u2190+U+I (air)", 0], ["Proton Cannon", "\u2193\u2198\u2192+J+K", 1]]],
+52:["Sentinel", [["Rocket Punch", "\u2193\u2198\u2192+punch (air)", 0], ["Upwards Rocket Punch", "\u2192\u2193\u2198+punch (air)", 0], ["Sentinel Force", "\u2193\u2198\u2192+kick", 0], ["Flight", "\u2193\u2199\u2190+U+I (air, again to cancel)", 0], ["Plasma Storm", "\u2193\u2198\u2192+J+K", 1], ["Hyper Sentinel Force", "\u2193\u2198\u2192+U+I", 1], ["Hard Drive", "\u2193\u2198\u2192+U+I (air only)", 1]]],
+53:["Blackheart", [["Dark Lightning", "\u2190\u2199\u2193\u2198\u2192+punch", 0], ["Dark Inferno", "\u2192\u2198\u2193\u2199\u2190+punch", 0], ["Armageddon", "\u2193\u2198\u2192+J+K", 1], ["Judgement Day", "\u2193\u2199\u2190+J+K (air)", 1], ["Heart Of Darkness", "\u2193\u2198\u2192+U+I", 1]]],
+54:["Thanos", [["Titan Crush", "\u2193\u2198\u2192+punch (air)", 0], ["Death Sphere", "\u2193\u2198\u2192+kick", 0], ["Gauntlet Power", "\u2193\u2198\u2192+J+K", 1], ["Gauntlet Space", "\u2193\u2198\u2192+U+I", 1], ["Gauntlet Reality", "\u2193\u2199\u2190+J+K", 1], ["Gauntlet Soul", "\u2193\u2199\u2190+U+I", 1]]],
+55:["Jin", [["Saotome Typhoon", "charge \u2190,\u2192+punch", 0], ["Saotome Dynamite", "charge \u2193,\u2191+punch", 0], ["Saotome Crush", "\u2192\u2198\u2193\u2199\u2190+kick", 0], ["Saotome Fire", "Hold start, mash", 0], ["Blodia Punch", "\u2193\u2198\u2192+J+K", 1], ["Blodia Vulcan", "\u2193\u2199\u2190+J+K", 1], ["Saotome Cyclone", "\u2193\u2198\u2192+U+I", 1]]],
+56:["Captain Commando", [["Captain Fire", "\u2193\u2198\u2192+punch (air)", 0], ["Captain Corridor", "\u2193\u2199\u2190+punch", 0], ["Captain Helper", "\u2193\u2198\u2192+kick", 0], ["Hoover", "\u2193\u2198\u2192+U+K", 0], ["Captain Strike", "\u2193\u2199\u2190+kick", 0], ["Captain Sword", "\u2193\u2198\u2192+J+K", 1], ["Captain Storm", "\u2193\u2198\u2192+U+I", 1]]],
+57:["Bone Wolverine", [["Berserker Barrage", "\u2193\u2198\u2192+punch", 0], ["Tornado Claw", "\u2192\u2193\u2198+punch (air)", 0], ["Drill Claw", "direction+U+K (air)", 0], ["Berserker Barrage X", "\u2193\u2198\u2192+J+K", 1], ["Weapon X", "\u2192\u2193\u2198+J+K", 1]]],
+58:["Servbot", [["Kobun Fire", "\u2193\u2198\u2192+punch (air, hold punch to charge)", 0], ["Bull Mover", "\u2193\u2198\u2192+kick", 0], ["Kobun Assist", "\u2193\u2199\u2190+any", 0], ["Plane Taunt", "\u2193\u2198\u2192+Enter (hold Enter to delay)", 0], ["Kobun Rush", "\u2193\u2198\u2192+J+K", 1], ["King Kobun", "\u2193\u2198\u2192+U+I", 1]]]
+};
+</script>
+

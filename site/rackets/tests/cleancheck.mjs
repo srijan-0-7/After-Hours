@@ -1,0 +1,6 @@
+// Clean table tennis strokes of a person: how many land, for each button, timing error, charge and footwork help?
+import { Session } from '../modes/session.js'; import { BIT } from '../core/base.js';
+for (const type of ['top', 'back', 'none']) for (const [btn, name] of [[BIT.A, 'topspin'], [BIT.B, 'push'], [BIT.C, 'block']]) { const row = []; for (const hold of [9, 0.3]) for (const err of [-0.04, 0, 0.04]) for (const az of [0.3, 0.7, 1]) {
+  const S = new Session('practice', { sport: 'tt', seed: 9, names: ['a', 'b'], hands: [1, 1], assist: [0.6, 0], foot: [1, 0], endless: true, drill: { kind: 'fh', type } }), W = S.world, why = {};
+  for (let i = 0; i < 60 * 30; i++) { const s = W.s, p = s.pl[0], I = W.canPlay(p) ? W.ideal(p, s.t) : null, cmd = { mx: 0, mz: 0, ax: 0, az, sx: 0, b: hold > 1 && p.sw?.k !== 'swing' ? btn : 0, f: 1 }; if (I) { const at = I.t - W.S.lead + err; if (I.t - s.t < hold && at > s.t + 1 / 60) cmd.b = btn; else if (at > s.t && at <= s.t + 1 / 60) { cmd.b = 0; cmd.f = (at - s.t) * 60; } } W.step(S.pre({ 0: cmd })); for (const e of W.events) if (e.type === 'end') why[e.why] = (why[e.why] || 0) + 1; S.post(W.events); S.told = null; }
+  row.push(`${S.s.landed}/${S.s.struck}`); if (S.s.landed < S.s.struck * 0.5) row[row.length - 1] += JSON.stringify(why); } console.log(type, name, row.join(' ')); }

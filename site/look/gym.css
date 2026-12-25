@@ -1,0 +1,22 @@
+/* Training in the gym: a readout above, weights on the left thumb, the lift on the right one. Sizes follow --pu from pad.css. */
+body.gymming :is(#hud,#tools,#bar,#cross,#playPrompt,#kpPrompt,#duelPrompt,#snowHud,#cc,#ticker,#pos,#homeShot){display:none!important}
+.gym-ui{position:fixed;inset:0;z-index:5;pointer-events:none;color:var(--tx);font:500 14px/1.35 var(--body);-webkit-user-select:none;user-select:none}
+.gym-ui[hidden]{display:none}
+.gym-read{position:absolute;left:50%;top:calc(var(--st) + 12px);transform:translateX(-50%);min-width:230px;padding:9px 16px 11px;background:var(--w1);border:1px solid var(--edge);border-radius:4px;box-shadow:var(--shade);text-align:center}
+.gym-read b{display:block;font:700 24px/1.15 var(--head);color:var(--am2)}
+.gym-read span{display:block;margin-top:2px;color:var(--mu);font:600 14px/1.3 var(--body);font-variant-numeric:tabular-nums}
+.gym-breath{height:6px;margin-top:8px;background:var(--w0);border:1px solid var(--edge);border-radius:2px;overflow:hidden}
+.gym-breath i{display:block;height:100%;background:var(--am);transform-origin:0 50%}
+.gym-say{position:absolute;left:50%;top:calc(var(--st) + 104px);transform:translateX(-50%);width:max-content;max-width:min(430px,46vw);padding:7px 13px;background:#150d08d9;border-radius:4px;text-align:center;transition:opacity .25s}
+.gym-say:empty,.gym-say.off{opacity:0}
+.gym-sets{position:absolute;left:calc(var(--sl) + 18px);bottom:calc(var(--sb) + 18px);display:grid;gap:10px}
+.gym-set{display:grid;grid-template-columns:48px 104px 48px;align-items:stretch;background:var(--w1);border:1px solid var(--edge);border-radius:4px;box-shadow:var(--shade);pointer-events:auto}
+.gym-set button{min-height:48px;padding:0;background:var(--w2);border:0;color:var(--am);font:600 24px/1 var(--body);touch-action:manipulation}
+.gym-set button:first-child{border-radius:3px 0 0 3px;border-right:1px solid var(--edge)}.gym-set button:last-child{border-radius:0 3px 3px 0;border-left:1px solid var(--edge)}
+.gym-set button:hover:enabled{background:var(--w3)}.gym-set button:active:enabled{background:var(--am);color:var(--dk)}.gym-set button:disabled{color:#7b6652;cursor:default}
+.gym-set div{display:grid;place-content:center;text-align:center;line-height:1.15}.gym-set small{color:var(--mu);font:500 12px var(--body)}.gym-set strong{font:600 17px var(--body);font-variant-numeric:tabular-nums}
+.gym-top{position:absolute;right:calc(var(--sr) + 14px);top:calc(var(--st) + 14px);display:flex;gap:8px}
+.gym-top button{min-height:44px;padding:8px 14px;background:var(--w1);border:1px solid var(--edge);border-radius:4px;box-shadow:var(--shade);color:var(--tx);font:600 14px var(--body);pointer-events:auto;touch-action:manipulation}
+.gym-top button:hover{background:var(--w3);border-color:var(--am)}.gym-top kbd{margin-left:9px}
+.touch .gym-top kbd{display:none}.touch .gym-set{grid-template-columns:52px 92px 52px}.touch .gym-set button{min-height:52px}
+@media (max-height:480px){.gym-read{min-width:190px;padding:6px 14px 8px}.gym-read b{font-size:19px}.gym-read span{font-size:13px}.gym-breath{margin-top:5px}.gym-say{top:calc(var(--st) + 84px);font-size:13px;padding:5px 11px}.gym-sets{gap:7px}}

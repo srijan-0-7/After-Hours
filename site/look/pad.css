@@ -1,0 +1,32 @@
+/* Touch controls, drawn by pad.js. Sizes are in --pu, a tenth of a normal button; --st --sr --sb --sl are the safe areas. */
+:root{--pu:5.5px;--st:0px;--sr:0px;--sb:0px;--sl:0px;--tr:47px}
+.np,.np-look,.np-zone{position:fixed;inset:0}
+.np{z-index:4;pointer-events:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;contain:layout style}
+.np[hidden],.np [hidden]{display:none!important}
+.np-look,.np-zone{pointer-events:auto;touch-action:none}
+.np-zone{right:58%;top:26%}
+.np-b{position:absolute;display:grid;place-content:center;justify-items:center;gap:calc(var(--pu)*.2);padding:0;border-radius:50%;border:2px solid #f6e9da6b;background:#1f150eb8;color:#f6e9da;font:600 max(10px,calc(var(--pu)*1.75))/1 Instrument,"Segoe UI",sans-serif;text-align:center;pointer-events:auto;touch-action:none;transition:transform .08s,background .1s,opacity .15s}
+.np-i,.np-t{pointer-events:none}.np-i{display:grid;place-items:center}.np-i svg{display:block;width:calc(var(--pu)*4.7);height:calc(var(--pu)*4.7);fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.np-i .f{fill:currentColor}
+.np-t{white-space:nowrap}.np-b.bare .np-t{display:none}.np-b.bare .np-i svg{width:calc(var(--pu)*5.4);height:calc(var(--pu)*5.4)}
+.np-b.big{background:#ffb566e6;border-color:#ffd9ae;color:#331a02;font-size:max(12px,calc(var(--pu)*2.3))}.np-b.big .np-i svg{width:calc(var(--pu)*7.4);height:calc(var(--pu)*7.4)}
+.np-b.nt{background:#1f150ed1}.np-b.nt .np-i svg{width:22px;height:22px}
+.np-b.on{border-color:#ffb566;color:#ffb566}
+.np-b.dn{transform:scale(.93);background:#ffb566;border-color:#ffd9ae;color:#331a02}.np-b.big.dn{background:#ffd09a}
+.np-b.off{opacity:.38}
+.np-b.cool:after{content:'';position:absolute;inset:0;border-radius:50%;background:conic-gradient(#0b0603a6 calc(var(--c)*360deg),transparent 0)}
+.np-ring{position:absolute;inset:calc(var(--pu)*-1.3);width:calc(100% + var(--pu)*2.6);height:calc(100% + var(--pu)*2.6);transform:rotate(-90deg);fill:none;stroke-width:6;display:none;pointer-events:none}
+.np-b.ring .np-ring{display:block}.np-ring .r{stroke:#f6e9da;stroke-dasharray:100 200}.np-ring .z{stroke:#5fbf6a;stroke-width:6}.np-b.hot .np-ring .r{stroke:#5fe07a}
+.np-stick{position:absolute;width:0;height:0;pointer-events:none;opacity:.6;transition:opacity .15s}
+.np-stick:before{content:'';position:absolute;width:calc(var(--pu)*24);height:calc(var(--pu)*24);left:calc(var(--pu)*-12);top:calc(var(--pu)*-12);box-sizing:border-box;border-radius:50%;border:2px solid #f6e9da6b;background:#1f150e85}
+.np-stick i{position:absolute;width:calc(var(--pu)*10);height:calc(var(--pu)*10);left:calc(var(--pu)*-5);top:calc(var(--pu)*-5);border-radius:50%;background:#f6e9dad9;will-change:transform}
+.np-stick.on{opacity:1}.np-stick.run i{background:#ffb566}.np-stick.run:before{border-color:#ffb566}
+.np-stick em{position:absolute;left:calc(var(--pu)*-3.5);top:calc(var(--pu)*-22);width:calc(var(--pu)*7);height:calc(var(--pu)*7);display:none;place-items:center;border-radius:50%;border:2px solid #f6e9da6b;background:#1f150eb8;color:#f6e9da}.np-stick em svg{width:62%;height:62%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.np-stick em .f{fill:currentColor}
+.np-stick.run em{display:grid}.np-stick.lock em{display:grid;background:#ffb566;color:#331a02;border-color:#ffd9ae}
+#npTurn{position:fixed;inset:0;z-index:10000;display:grid;place-content:center;justify-items:center;gap:10px;padding:24px;background:#150d08;color:#f6e9da;font:400 16px/1.45 Instrument,"Segoe UI",sans-serif;text-align:center}
+#npTurn[hidden]{display:none}#npTurn svg{width:96px;height:96px;fill:none;stroke:#f6e9da;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}#npTurn .a{stroke:#ffb566}#npTurn b{font:700 22px/1.2 SilkscreenB,Silkscreen,monospace}#npTurn span{color:#cfb8a1}
+#npTurn button{margin-top:18px;min-height:46px;padding:10px 18px;border:1px solid #5a4330;border-radius:4px;background:#2b1e14;color:#f6e9da;font:600 15px Instrument,"Segoe UI",sans-serif}
+
+@media (pointer:coarse) and (orientation:landscape) and (max-height:540px){
+ .phone .np-b{font-size:max(11px,calc(var(--pu)*1.96))}
+ .phone .np-b.big{font-size:max(13px,calc(var(--pu)*2.42))}
+}

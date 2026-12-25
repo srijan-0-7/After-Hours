@@ -1,0 +1,13 @@
+<!doctype html><meta charset="utf-8"><title>Stage test</title><style>html,body{margin:0;height:100%;background:#000;overflow:hidden}#c{position:absolute;inset:0}#i{position:absolute;left:8px;top:8px;color:#fff;font:12px monospace;text-shadow:0 1px 2px #000}</style>
+<div id="c"></div><div id="i"></div><script src="../../three.js"></script>
+<script type="module">
+import { Stage } from '../render/stage.js';
+const P = new URLSearchParams(location.search), VIEWS = { hero: [0.4, 1.75, -4.6, 0, 0.12], hoopcu: [1.5, 2.6, -10.6, 0.75, 0.28], wide: [-6.6, 1.75, 12.6, -0.5, 0.12], corner: [7, 1.75, -12, 2.5, 0.12], side: [-9, 2.2, 3, -1.3, 0.1], back: [0, 1.75, 4, Math.PI, 0.12], north: [-7, 1.8, 6, -0.42, 0.2], xmas: [2, 1.3, -11, -0.85, 0.2], aerial: [0, 9.8, 23, 0, -0.42], bench: [6, 1.6, 0.5, -1.9, -0.12], shoot: [0, 1.75, -3, 0, -0.1] };
+const st = window.stage = new Stage({ container: document.getElementById('c'), quality: P.get('q') || 'high', time: P.get('t') || 'golden' }); await st.init();
+window.view = (n) => { const v = VIEWS[n] || VIEWS.hero; st.camera.position.set(v[0], v[1], v[2]); st.camera.rotation.set(v[4], v[3], 0); }; view(P.get('v') || 'hero');
+st.setCrowd(+(P.get('crowd') ?? 0.35)); st.setScoreboard({ home: 18, away: 20, homeName: 'HOME', awayName: 'AWAY', clock: 42.2, label: 'NITA' });
+let yaw = null, last = performance.now(), n = 0, acc = 0; window.manual = P.has('manual');
+addEventListener('resize', () => st.resize()); addEventListener('keydown', (e) => { const i = '12345'.indexOf(e.key); if (i >= 0) st.setTime(['morning', 'golden', 'blue', 'night', 'christmas'][i]); if (e.key === 'c') st.cheer(1); if (e.key === 's') st.shake(0, 1); });
+addEventListener('mousemove', (e) => { if (e.buttons) { st.camera.rotation.y -= e.movementX * 0.003; st.camera.rotation.x -= e.movementY * 0.003; } });
+const f = (t) => { if (st.dead) return; requestAnimationFrame(f); if (window.manual) return; const dt = Math.min(0.05, (t - last) / 1000); last = t; const a = performance.now(); st.update(dt); st.render(); acc += performance.now() - a; if (++n === 60) { document.getElementById('i').textContent = `${st.time} ${st.quality} cpu ${(acc / 60).toFixed(2)} ms  calls ${st.stats.calls}  tris ${st.stats.triangles}`; n = acc = 0; } }; requestAnimationFrame(f); window.ready = true;
+</script>

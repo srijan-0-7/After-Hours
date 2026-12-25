@@ -1,0 +1,15 @@
+name: How it runs on my device
+description: Good or bad, both are useful
+labels: [device report]
+body:
+  - type: input
+    id: device
+    attributes: { label: Device and browser, placeholder: "iPhone 14, Safari" }
+    validations: { required: true }
+  - type: dropdown
+    id: feel
+    attributes: { label: How does it feel?, options: [Smooth, Mostly fine, Slow, Unplayable, Does not start] }
+    validations: { required: true }
+  - type: textarea
+    id: notes
+    attributes: { label: Which games did you try, and what was off?, description: "Buttons, text size, picture, sound." }

@@ -1,0 +1,29 @@
+{
+  "name": "nita-after-hours",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A voxel recreation of the NIT Agartala campus with sports, survival and an arcade, in the browser",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/srijan-0-7/After-Hours.git"
+  },
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "^0.21.0",
+    "@fontsource/barlow": "^5.3.1",
+    "@fontsource/fira-code": "^5.3.1",
+    "@fontsource/instrument-sans": "^5.3.1",
+    "@fontsource/jetbrains-mono": "^5.3.1",
+    "@fontsource/pixelify-sans": "^5.3.1",
+    "@types/node": "^26.6.12",
+    "@types/three": "^0.187.0",
+    "@types/ws": "^8.18.2",
+    "playwright": "^1.66.0",
+    "three": "^0.187.0",
+    "tsx": "^4.23.16",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4",
+    "ws": "^8.23.3"
+  },
+  "type": "module"
+}

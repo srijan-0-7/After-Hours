@@ -1,0 +1,144 @@
+<!doctype html><meta charset="utf-8"><title>NITA basketball: characters, arms and balls</title>
+<style>body{margin:0;background:#cfcfcf;font:600 17px Roboto,Arial,sans-serif;color:#333;overflow:hidden}#w{position:relative;width:1376px;height:768px}canvas{display:block}
+.l{position:absolute;transform:translateX(-50%);white-space:nowrap}nav{position:absolute;right:10px;bottom:8px;font-weight:400;font-size:13px}nav a{margin-left:8px;color:#234}</style>
+<div id="w"></div><nav>View: <a href="?v=lineup">line-up</a><a href="?v=back">back</a><a href="?v=poses">poses</a><a href="?v=run">run</a><a href="?v=arms">arms</a><a href="?v=hero">hero</a><a href="?v=balls">balls</a><a href="?v=ghost">ghost</a><a href="?v=sim">sim</a><a href="?v=look">look</a></nav>
+<script src="/three.js"></script>
+<script type="module">
+import { PlayerRig } from '/basketball/render/characters.js';
+import { FirstPersonArms } from '/basketball/render/arms.js';
+import { createBallMesh, disposeBall, disposeAllShared } from '/basketball/render/balls.js';
+import { BALL, LOOKS, SKINS } from '/basketball/core/config.js';
+import { LOOK_DATA } from '/basketball/render/charTextures.js';
+const THREE = window.THREE, W = 1376, H = 768, wrap = document.getElementById('w'), q = new URLSearchParams(location.search), view = q.get('v') || 'lineup';
+const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); R.setSize(W, H); R.outputEncoding = THREE.sRGBEncoding; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.0;
+R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; wrap.appendChild(R.domElement);
+const label = (t, x, y) => { const d = document.createElement('div'); d.className = 'l'; d.textContent = t; d.style.left = x + 'px'; d.style.top = y + 'px'; wrap.appendChild(d); };
+function studio(floor = true, dir = [-5, 7, 5], span = 7) {
+  const s = new THREE.Scene(); s.background = new THREE.Color(0xd2d2d2).convertSRGBToLinear();
+  s.add(new THREE.HemisphereLight(0xffffff, 0xa8a6a2, 0.62));
+  const l = new THREE.DirectionalLight(0xfff6ea, 1.15); l.position.set(...dir); l.castShadow = true; l.shadow.mapSize.set(2048, 2048); l.shadow.radius = 5; l.shadow.bias = -0.0004; l.shadow.normalBias = 0.012;
+  Object.assign(l.shadow.camera, { left: -span, right: span, top: span, bottom: -span, near: 0.5, far: 30 }); s.add(l, l.target); s.sun = l;
+  if (floor) { const f = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: new THREE.Color(0xc4c4c4).convertSRGBToLinear(), roughness: 1 })); f.rotation.x = -Math.PI / 2; f.receiveShadow = true; s.add(f); }
+  return s;
+}
+// ---- fabricated player states: positions in the body frame of a 1.8 m player (-z forward) -------
+const base = (o = {}) => ({ id: 0, team: 0, name: '', look: 'fresher', x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0, grounded: true, h: 1.8, reach: 2.39, stamina: 1, hand: 1, ball: -1, eye: 1.68, hl: [0, 0, 0], hr: [0, 0, 0], anim: { k: 'idle', t: 1, v: '' }, shot: null, move: null, ...o });
+const toW = (p, a) => { const k = p.h / 1.8, c = Math.cos(p.yaw), s = Math.sin(p.yaw), [x, y, z] = a.map(v => v * k); return [p.x + x * c + z * s, p.y + y, p.z - x * s + z * c]; };
+const r = BALL.R, both = (b, lift = -0.02) => { const d = Math.hypot(r * 0.95, lift); return { b, hl: [b[0] - r * 0.95 * r / d, b[1] + lift * r / d, b[2]], hr: [b[0] + r * 0.95 * r / d, b[1] + lift * r / d, b[2]] }; };
+const off = (b, n) => { const l = Math.hypot(...n); return b.map((v, i) => v + n[i] / l * r); };
+const HL = [-0.262, 0.64, -0.03], HR = [0.262, 0.64, -0.03];
+const shotAt = b => ({ b, hr: off(b, [0.1, -0.75, 0.65]), hl: off(b, [-1, -0.1, 0.1]) });
+const POSES = {
+  idle: { hl: HL, hr: HR },
+  dribble: { a: { k: 'dribble' }, ball: 1, b: [0.42, 0.62, -0.28], hr: [0.42, 0.62 + r, -0.28], hl: [-0.42, 0.85, -0.2] },
+  gather: { a: { k: 'gather' }, ball: 1, ...both([0.12, 0.98, -0.42]) },
+  shoot: { a: { k: 'shoot' }, ball: 1, shot: { type: 'jump', t: 0.55, T: 0.6, win: 0.05 }, y: 0.3, ...shotAt([0.16, 2.08, -0.3]) },
+  follow: { a: { k: 'follow' }, y: 0.45, hr: [0.18, 2.2, -0.38], hl: [-0.17, 1.85, -0.36], fb: [0.18, 2.55, -0.8] },
+  layup: { a: { k: 'layup' }, ball: 1, y: 0.45, b: [0.2, 2.32, -0.38], hr: [0.2, 2.32 - r, -0.38], hl: [-0.38, 1.15, -0.25] },
+  dunk: { a: { k: 'dunk', v: 'two' }, ball: 1, y: 0.75, ...both([0, 2.25, -0.32]) },
+  stance: { a: { k: 'stance' }, hl: [-0.72, 0.98, -0.32], hr: [0.72, 0.98, -0.32] },
+  block: { a: { k: 'block' }, y: 0.55, hr: [0.24, 2.36, -0.22], hl: [-0.45, 1.05, -0.15] },
+  steal: { a: { k: 'steal' }, hr: [0.12, 0.85, -0.82], hl: [-0.5, 0.95, -0.2] },
+  pass: { a: { k: 'pass', v: 'chest' }, hl: [-0.13, 1.25, -0.74], hr: [0.13, 1.25, -0.74], fb: [0, 1.27, -1.15] },
+  run: { a: { k: 'dribble' }, ball: 1, v: [0, 0, -5], b: [0.4, 0.8, -0.45], hr: [0.4, 0.8 + r, -0.45], hl: [-0.36, 1.05, -0.3] },
+};
+function state(name, o = {}) {
+  const d = POSES[name], p = base(o); p.anim = { k: 'idle', t: 0.6, v: '', ...d.a }; p.y = d.y || 0; p.grounded = !d.y; p.ball = d.ball ? 0 : -1; p.shot = d.shot || null;
+  p.set = () => { p.hl = toW(p, d.hl); p.hr = toW(p, d.hr); p.bw = d.b ? toW(p, d.b) : null; p.fb = d.fb ? toW(p, d.fb) : null; }; p.set(); p.vl = d.v; return p;
+}
+const settle = (rig, p, n = 90) => { for (let i = 0; i < n; i++) { p.anim.t += 1 / 60; rig.update(p, 1 / 60, p.bw); } };
+const cam = (fov, pos, at) => { const c = new THREE.PerspectiveCamera(fov, W / H, 0.05, 60); c.position.set(...pos); c.lookAt(...at); return c; };
+const ballAt = (s, skin, b) => { if (!b) return; const m = createBallMesh(skin); m.position.set(...b); m.rotation.set(0.35, 0.5, 0.1); s.add(m); return m; };
+window.T = { THREE, PlayerRig, FirstPersonArms, state, base, toW, R, ready: false };
+
+if (view === 'lineup' || view === 'back' || view === 'close') {
+  const s = studio(true, [5, 6.5, 6]), ids = LOOKS.slice(0, 8).concat(view === 'back' ? ['you'] : []), close = +q.get('i') || 0;
+  ids.forEach((id, i) => { const p = state('idle', { x: (i - (ids.length - 1) / 2) * 0.64, yaw: view === 'back' ? 0.35 : Math.PI + 0.3, h: LOOK_DATA[id].h, look: id }); const g = new PlayerRig(id); s.add(g.group); settle(g, p); });
+  const cx = (close - 3.5) * 0.64, c = view === 'close' ? cam(20, [cx, 1.6, 4.4], [cx + 0.6, 1.15, 0]) : cam(9.6, [0, 2.6, 17.5], [0, 0.99, 0]); R.render(s, c);
+} else if (view === 'poses' || view === 'ghost') {
+  const s = studio(true, [4, 9, 7], 9), names = Object.keys(POSES), look = q.get('look') || 'giant', yaw = Math.PI + 0.65;
+  if (view === 'ghost') s.background.setRGB(0.02, 0.025, 0.05);
+  const views = names.map((n, i) => { const x = (i % 6 - 2.5) * 1.75, row = i / 6 | 0, z = row ? 4 : 0, p = state(n, { x, z, yaw, h: view === 'ghost' ? 1.8 : 1.8, look }); const g = new PlayerRig(look, { ghost: view === 'ghost' }); s.add(g.group);
+    if (p.vl) { const v = p.vl; const c0 = Math.cos(yaw), s0 = Math.sin(yaw); p.vx = v[0] * c0 + v[2] * s0; p.vz = -v[0] * s0 + v[2] * c0; p.x -= p.vx * 1.52; p.z -= p.vz * 1.52; for (let k = 0; k < 91; k++) { p.x += p.vx / 60; p.z += p.vz / 60; p.set(); g.update(p, 1 / 60, p.bw); } } else settle(g, p);
+    ballAt(s, 'street', p.bw || p.fb); return { n, x, z }; });
+  R.setScissorTest(true); const h2 = H / 2;
+  views.forEach((o, i) => { const row = i / 6 | 0, w = W / 6, c = new THREE.PerspectiveCamera(28, w / h2, 0.05, 60); c.position.set(o.x, 1.7, o.z + 7); c.lookAt(o.x, 1.4, o.z);
+    s.traverse(m => { if (m.name && /^(player|ball)/.test(m.name)) { const d = m.name[0] === 'b' ? m.position : m.position; m.visible = Math.abs(d.x - o.x) < 0.87 && Math.abs(d.z - o.z) < 1.2; } });
+    R.setViewport((i % 6) * w, row ? 0 : h2, w, h2); R.setScissor((i % 6) * w, row ? 0 : h2, w, h2); R.render(s, c); label(o.n.toUpperCase(), (i % 6 + 0.5) * w, row * h2 + 8); });
+} else if (view === 'run') { // phases of a sprint, a backpedal and a strafe
+  R.setScissorTest(true); const dirs = [[0, 0, -6], [0, 0, 3], [3, 0, 0]], h3 = H / 3, w = W / 8;
+  dirs.forEach((v, row) => { const s = studio(true, [4, 9, 7], 5), yaw = Math.PI / 2 * 1.0, p = state(row === 2 ? 'stance' : 'run', { yaw, look: 'captain' }), g = new PlayerRig('captain'); if (row === 1) p.anim.k = 'idle', p.ball = -1; s.add(g.group);
+    const c0 = Math.cos(yaw), s0 = Math.sin(yaw); p.vx = v[0] * c0 + v[2] * s0; p.vz = -v[0] * s0 + v[2] * c0; let k = 0, n = 0; const y2 = row === 2 ? 0 : 1;
+    while (n < 8) { p.x += p.vx / 60; p.z += p.vz / 60; p.set(); g.update(p, 1 / 60, p.bw); if (++k > 60 && k % 5 === 0) { const c = new THREE.PerspectiveCamera(28, w / h3, 0.05, 60); c.position.set(p.x + (y2 ? 0.8 : -4.6), 1.3, p.z + (y2 ? 4.6 : 0.8)); c.lookAt(p.x, 0.98, p.z); s.sun.position.set(p.x + 4, 9, p.z + 7); s.sun.target.position.set(p.x, 0, p.z);
+      R.setViewport(n * w, (2 - row) * h3, w, h3); R.setScissor(n * w, (2 - row) * h3, w, h3); R.render(s, c); n++; } } label(['RUN 6 m/s', 'BACKPEDAL 3 m/s', 'SHUFFLE 3 m/s'][row], 80, row * h3 + 4); });
+} else if (view === 'arms' || view === 'hero') {
+  // [label, pitch, anim, left palm, right palm, ball] in camera space
+  const B = (b, l, rr) => [off(b, l), off(b, rr), b];
+  const list = view === 'hero' ? [['', 0, 'hold', ...B([0.29, -0.1, -0.555], [-0.75, -0.6, 0.15], [0.93, -0.1, 0.3]), 1]] : [
+    ['IDLE', -0.35, 'idle', [-0.12, -0.05, -0.5], [0.12, -0.05, -0.5], null, 0], ['WAIST BALL HOLD', -0.75, 'hold', ...B([0, -0.12, -0.55], [-1, -0.15, 0], [1, -0.15, 0]), 1],
+    ['RIGHT DRIBBLE', -0.6, 'dribble', [-0.2, -0.08, -0.5], [0.2, 0.0, -0.6], [0.22, -0.3, -0.72], 1], ['CROSSOVER', -0.6, 'dribble', [-0.1, -0.1, -0.52], [0.19, 0.0, -0.58], [0.06, -0.08, -0.62], 1],
+    ['TWO-HAND SHOT PREP', 0.25, 'shoot', ...B([0, 0.14, -0.55], [-1, -0.25, 0.1], [0.95, -0.3, 0.35]), 1], ['JUMP SHOT RELEASE', 0.45, 'follow', [-0.18, -0.1, -0.5], [0.12, 0.12, -0.55], [0.08, 0.32, -0.95], 0],
+    ['LAYUP', 0.4, 'layup', [-0.5, -0.5, -0.2], [0.12, 0.02, -0.55], [0.12, 0.14, -0.55], 1], ['TWO-HANDED DUNK', 0.45, 'dunk', ...B([0, 0.12, -0.55], [-1, 0, 0.1], [1, 0, 0.1]), 1],
+    ['CHEST PASS', -0.3, 'pass', [-0.13, -0.06, -0.62], [0.13, -0.08, -0.6], [0.2, 0.06, -1.05], 0], ['DEFENSIVE BLOCK', 0.3, 'block', [-0.18, 0.02, -0.52], [0.2, 0.08, -0.52], null, 0]];
+  R.setScissorTest(true); const n = list.length, cols = view === 'hero' ? 1 : 5, rows = view === 'hero' ? 1 : 2, w = W / cols, h = H / rows; let worst = 0;
+  list.forEach((d, i) => { const s = studio(view === 'hero', [2, 9, 3], 2), p = base({ look: 'you', pitch: d[1], ball: d[6] ? 0 : -1, anim: { k: d[2], t: 0.5, v: '' } }), c = new THREE.PerspectiveCamera(view === 'hero' ? 75 : 84, w / h, 0.05, 60);
+    c.rotation.order = 'YXZ'; c.rotation.x = d[1]; c.position.set(0, 1.68, 0); c.updateMatrixWorld(); const tw = a => a && new THREE.Vector3(...a).applyMatrix4(c.matrixWorld).toArray(); p.hl = tw(d[3]); p.hr = tw(d[4]); const b = tw(d[5]);
+    const a = new FirstPersonArms('you'); s.add(a.group); for (let k = 0; k < 60; k++) a.update(p, c, 1 / 60, b); const m = ballAt(s, 'classic', b); if (m) { m.rotation.set(0.15 + d[1], 0.25, 0.05); if (view === 'hero') m.rotation.set(0.35, 0.85, 0.25); }
+    worst = Math.max(worst, ...a.miss.map((v, j) => j === 0 && d[0] === 'LAYUP' ? 0 : v)); s.sun.position.set(-1.5, 8, 4);
+    R.setViewport((i % cols) * w, (rows - 1 - (i / cols | 0)) * h, w, h); R.setScissor((i % cols) * w, (rows - 1 - (i / cols | 0)) * h, w, h); R.render(s, c); label(d[0], (i % cols + 0.5) * w, (i / cols | 0) * h + 14); }); T.armsMiss = worst;
+} else if (view === 'balls') {
+  const s = studio(true, [-2, 6, 5], 3), c = cam(17, [0, 0.62, 3.1], [0, 0.2, 0]), o = ['classic', 'street', 'campus', 'midnight', 'festive', 'money']; R.setScissorTest(true);
+  o.forEach((id, i) => { const m = createBallMesh(id); m.position.set(0, r, 0); m.rotation.set(0.03, [-0.25, -0.35, 0.05, -0.75, 0, -0.12][i], [0.1, -0.1, 0, -0.1, 0, 0.12][i]); s.add(m); const w = W / 3, h = H / 2; c.fov = 6.2; c.aspect = w / h; c.position.set(0, 0.5, 2.9); c.lookAt(0, 0.115, 0); c.updateProjectionMatrix();
+    R.setViewport((i % 3) * w, i < 3 ? h : 0, w, h); R.setScissor((i % 3) * w, i < 3 ? h : 0, w, h); R.render(s, c); s.remove(m); label(id.toUpperCase(), (i % 3 + 0.5) * w, (i / 3 | 0) * h + 6); });
+}
+if (view === 'look') { // the simulation's own hold and dribble hands, seen at five pitches: nothing may look cut off
+  R.setScissorTest(true); const ps = [0, -0.45, -0.9, -1.35, 0.7], w = W / 5, h = H / 2;
+  for (const row of [0, 1]) ps.forEach((pi, i) => { const s = studio(true, [2, 9, 3], 2), H0 = 1.8, p = base({ look: 'you', pitch: pi, ball: 0, eye: row ? 1.57 : 1.57, anim: { k: row ? 'dribble' : 'hold', t: 1, v: '' } }), bb = row ? [0.34, 0.85, -0.45] : [0.14, 0.62 * H0, -0.38];
+    p.bw = bb; if (row) { p.hr = [bb[0], bb[1] + r + 0.012, bb[2]]; p.hl = [-0.3, 0.72 * H0, -0.42]; } else { p.hr = [bb[0] + r + 0.012, bb[1], bb[2]]; p.hl = [bb[0] - r - 0.012, bb[1] - 0.01, bb[2]]; }
+    const c = new THREE.PerspectiveCamera(75, w / h, 0.05, 60); c.rotation.order = 'YXZ'; c.rotation.x = pi; c.position.set(0, 1.57, 0); c.updateMatrixWorld(); const a = new FirstPersonArms('you'); s.add(a.group); for (let k = 0; k < 60; k++) a.update(p, c, 1 / 60, bb); ballAt(s, 'street', bb);
+    R.setViewport(i * w, (1 - row) * h, w, h); R.setScissor(i * w, (1 - row) * h, w, h); R.render(s, c); label((row ? 'dribble ' : 'hold ') + Math.round(pi * 57.3) + ' deg', (i + 0.5) * w, row * h + 6); });
+} else if (view === 'sim') { // the real simulation drives both rigs: top row third person, bottom row first person
+  const { World } = await import('/basketball/sim/world.js'), { BTN, ACT } = await import('/basketball/core/config.js');
+  const w = new World({ preset: 'arcade', assist: 0.6, seed: 4 }), p = w.addPlayer({ id: 0, team: 0, name: 'a', look: 'you' }), b = w.addBall({ skin: 'street', x: 0, y: 1, z: -4 }); p.x = 0.5; p.z = -4; w.giveBall(p.id, b.id);
+  const s = studio(true, [4, 9, 7], 6), g = new PlayerRig('you'), a = new FirstPersonArms('you'), bm = createBallMesh('street'); s.add(g.group, a.group, bm); R.setScissorTest(true);
+  const out = { ticks: 0, rigMiss: 0, armMiss: 0, armMissAt: '', jointStep: 0, jointAt: '', kinds: {} }, last = []; let n = 0, prevK = ''; const N = 10, wd = W / N, h2 = H / 2, seen = {};
+  const cmdAt = t => { const c = { mx: 0, mz: 0, yaw: 0, pitch: 0, b: 0, a: 0 }; if (t < 90) c.mz = 0; else if (t < 150) { c.mx = 0.8; if (t === 100) c.a = ACT.LEFT; if (t === 125) c.a = ACT.SPIN; } else if (t < 260) { if (t > 180 && t < 240) c.b = BTN.SHOOT; c.pitch = 0.25; } else if (t < 330) c.b = BTN.STANCE, c.mx = t % 60 < 30 ? 1 : -1; else if (t < 400) c.b = t < 340 ? BTN.JUMP : 0; else if (t === 400) { w.giveBall(p.id, b.id); } else if (t < 500) { c.mz = 1; c.b = BTN.SPRINT | (t > 440 ? BTN.SHOOT : 0); } return c; };
+  for (let t = 0; t < 620; t++) { w.step({ 0: cmdAt(t) }); const q = w.s.players[0], bl = w.s.balls[0], k = q.anim.k; g.update(q, 1 / 60, bl.p);
+    const c = new THREE.PerspectiveCamera(75, wd / h2, 0.05, 60); c.rotation.order = 'YXZ'; c.rotation.set(q.pitch, q.yaw, 0); c.position.set(q.x, q.y + q.eye, q.z); c.updateMatrixWorld(); a.update(q, c, 1 / 60, bl.p);
+    out.ticks++; out.kinds[k] = (out.kinds[k] || 0) + 1; const gm = Math.max(...g.miss); if (gm > out.rigMiss) { out.rigMiss = gm; out.rigMissAt = k + '@' + t; } const m = Math.max(...a.miss); if (m > out.armMiss) { out.armMiss = m; out.armMissAt = k + '@' + t; }
+    g.b.slice(0, 15).forEach((o, i) => { if (last[i]) { const e = o.position.distanceTo(last[i]); if (t > 2 && e > out.jointStep) { out.jointStep = e; out.jointAt = k + ' bone ' + i + '@' + t; } last[i].copy(o.position); } else last[i] = o.position.clone(); });
+    seen[k] = (seen[k] || 0) + 1; const pick = seen[k] === (k === 'shoot' ? 22 : 9) || k === 'dribble' && t === 60; if (pick && n < N) { bm.position.set(...bl.p); bm.quaternion.set(...bl.q); s.sun.position.set(q.x + 4, 9, q.z + 7); s.sun.target.position.set(q.x, 0, q.z);
+      const d = new THREE.PerspectiveCamera(36, wd / h2, 0.05, 60); d.position.set(q.x - 2.6, 1.7, q.z - 4.4); d.lookAt(q.x, 1.35, q.z); g.group.visible = true; a.group.visible = false; R.setViewport(n * wd, h2, wd, h2); R.setScissor(n * wd, h2, wd, h2); R.render(s, d);
+      g.group.visible = false; a.group.visible = true; R.setViewport(n * wd, 0, wd, h2); R.setScissor(n * wd, 0, wd, h2); R.render(s, c); label(k, (n + 0.5) * wd, 6); n++; } }
+  T.sim = out;
+}
+/** Numeric checks. Distances in metres. */
+window.T.measure = () => {
+  const out = {}, v = new THREE.Vector3(), rnd = (a, b) => a + Math.random() * (b - a);
+  let worst = 0, n = 0, sum = 0, unreached = 0; const kinds = ['idle', 'dribble', 'gather', 'shoot', 'layup', 'dunk', 'stance', 'block', 'steal', 'pass'];
+  for (const look of ['fresher', 'giant', 'you']) { const g = new PlayerRig(look); for (let i = 0; i < 250; i++) {
+    const p = base({ look, h: LOOK_DATA[look].h, yaw: rnd(-3, 3), x: rnd(-7, 7), z: rnd(-13, 13), y: i % 3 ? 0 : 0.4, grounded: !!(i % 3), ball: i % 2 ? 0 : -1, anim: { k: kinds[i % 10], t: 0.3, v: '' } });
+    p.hr = toW(p, [rnd(-0.1, 0.6), rnd(0.75, 2.1), rnd(-0.55, -0.15)]); p.hl = toW(p, [rnd(-0.6, 0.1), rnd(0.75, 2.1), rnd(-0.55, -0.15)]); g.first = true; for (let k = 0; k < 30; k++) g.update(p, 1 / 60);
+    for (const [s, t, j] of [[-1, p.hl, 0], [1, p.hr, 1]]) { const e = g.palm(s, v).distanceTo(new THREE.Vector3(...t)); if (g.miss[j] > 1e-6) { unreached++; continue; } worst = Math.max(worst, e); sum += e; n++; } } g.dispose(); }
+  Object.assign(out, { rigPalmWorst: worst, rigPalmMean: sum / n, rigSamples: n, rigUnreached: unreached });
+  // moving hand: tracking error while a dribble hand pumps at 2.2 Hz during a 5 m/s run, plus stance-foot slide
+  { const g = new PlayerRig('fresher'), p = state('run'); p.vz = -5; let lag = 0, slide = 0, m = 0, prev = [null, null], hipMin = 9, jump = 0, ph = null; const c = new THREE.Vector3();
+    for (let i = 0; i < 400; i++) { p.z += p.vz / 60; p.set(); const dy = 0.16 * Math.sin(i / 60 * 2 * Math.PI * 2.2); p.hr[1] += dy; g.update(p, 1 / 60); if (i > 60) { lag = Math.max(lag, g.palm(1, v).distanceTo(new THREE.Vector3(...p.hr)));
+      g.feet.forEach((f, j) => { if (!f.sw) { const a = g.ankle(j ? 1 : -1, c).clone(); if (prev[j]) { slide += Math.hypot(a.x - prev[j].x, a.z - prev[j].z); m++; } prev[j] = a; } else prev[j] = null; }); hipMin = Math.min(hipMin, g.pelvisY); const a = g.ankle(1, c).clone(); if (ph) jump = Math.max(jump, a.distanceTo(ph)); ph = a; } }
+    Object.assign(out, { dribbleHandLag: lag, footSlidePerStanceFrame: slide / m, hipMin, maxAnkleStep: jump }); g.dispose(); }
+  // popping: walk through every state, largest single-frame joint movement of torso/pelvis/feet
+  { const g = new PlayerRig('fresher'); let worstP = 0, at = ''; const names = Object.keys(POSES).filter(n => n !== 'run'), last = [], prevP = base(); prevP.set = 0; for (let r0 = 0; r0 < 2; r0++) for (const nme of names) for (let k = 0; k < 30; k++) { const p = state(nme); p.anim.t = k / 60; if (p.y) { p.y *= Math.min(1, k / 12); p.set(); } g.update(p, 1 / 60, p.bw);
+      [0, 1, 2, 7, 8, 13, 14].forEach(i => { const w = g.b[i].position; if (last[i]) { const e = w.distanceTo(last[i]); if (e > worstP && (r0 || k > 1)) { worstP = e; at = nme + ' bone ' + i + ' frame ' + k; } last[i].copy(w); } else last[i] = w.clone(); }); } out.maxJointStep = worstP; out.maxJointStepAt = at; g.dispose(); }
+  // first-person arms
+  { const a = new FirstPersonArms('you'), c = new THREE.PerspectiveCamera(75, 16 / 9, 0.05, 50); c.rotation.order = 'YXZ'; let w = 0, m = 0, un = 0; for (let i = 0; i < 300; i++) { const p = base({ x: rnd(-7, 7), z: rnd(-13, 13), yaw: rnd(-3, 3), pitch: rnd(-1.2, 0.9), ball: i % 2 - 1, anim: { k: kinds[i % 10], t: 0.3, v: '' } }); c.position.set(p.x, 1.68, p.z); c.rotation.set(p.pitch, p.yaw, 0); c.updateMatrixWorld();
+      p.hr = new THREE.Vector3(rnd(-0.1, 0.4), rnd(-0.35, 0.3), rnd(-0.65, -0.3)).applyMatrix4(c.matrixWorld).toArray(); p.hl = new THREE.Vector3(rnd(-0.4, 0.1), rnd(-0.35, 0.3), rnd(-0.65, -0.3)).applyMatrix4(c.matrixWorld).toArray(); a.first = true; for (let k = 0; k < 30; k++) a.update(p, c, 1 / 60);
+      for (const [s, t, j] of [[-1, p.hl, 0], [1, p.hr, 1]]) { if (a.miss[j] > 1e-6) { un++; continue; } w = Math.max(w, a.palm(s, v).distanceTo(new THREE.Vector3(...t))); m++; } } Object.assign(out, { fpPalmWorst: w, fpSamples: m, fpUnreached: un }); a.dispose(); }
+  // overhead reach limit, draw calls, cost, leaks
+  { const g = new PlayerRig('fresher'), p = base(); p.hl = [-0.12, 3, -0.15]; p.hr = [0.12, 3, -0.15]; p.anim.k = 'block'; for (let i = 0; i < 90; i++) g.update(p, 1 / 60); out.maxReachOver_h = g.palm(1, v).y / 1.8; const t0 = performance.now(); for (let i = 0; i < 3000; i++) g.update(p, 1 / 60); out.updateMicros = (performance.now() - t0) / 3; g.dispose(); }
+  { R.setScissorTest(false); const s = new THREE.Scene(), c = cam(50, [0, 1.2, 4], [0, 1, 0]), before = { ...R.info.memory }; s.add(new THREE.HemisphereLight()); const calls = o => { s.add(o.group); R.info.reset(); R.render(s, c); const n = [R.info.render.calls, R.info.render.triangles]; o.dispose(); return n; };
+    const st = o => { const p = state('idle'); o.update(p, o.mesh.frustumCulled ? 1 / 60 : c, 1 / 60); return o; }; out.callsRig = calls(st(new PlayerRig('legend'))); out.callsGhost = calls(st(new PlayerRig('legend', { ghost: true }))); out.callsArms = calls(st(new FirstPersonArms('you'))); out.memBefore = before; out.memAfter = { ...R.info.memory }; }
+  { const s = new THREE.Scene(), c = cam(50, [0, 0, 2], [0, 0, 0]); s.add(new THREE.HemisphereLight()); const t0 = performance.now(), bs = SKINS.map(k => createBallMesh(k)); out.allBallsBuildMs = performance.now() - t0; s.add(...bs); R.render(s, c); out.ballMem = { ...R.info.memory }; bs.forEach(disposeBall); disposeAllShared(); out.ballMemAfter = { ...R.info.memory }; }
+  return out;
+};
+window.T.disposeAllShared = disposeAllShared; window.T.disposeBall = disposeBall; T.ready = true;
+</script>

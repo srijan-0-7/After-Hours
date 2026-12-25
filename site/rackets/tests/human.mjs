@@ -1,0 +1,11 @@
+// A stand-in for a person: right timing on average with a spread, the default help, no running of its own (or a little). node human.mjs sport level sigma_ms games
+import { World } from '../sim/world.js'; import { AI, profile } from '../sim/ai.js'; import { BIT, IDLEC, gauss, rand } from '../core/base.js';
+const [,, sport = 'tt', lv = 'intermediate', sig = '35', N = '4', run = '0.5'] = process.argv, R = { rng: 77 }; let W = 0, L = 0, tries = 0, back = 0, air = 0, sh = 0, pt = 0; const why = {}, un = {};
+for (let g = 0; g < +N; g++) {
+  const w = new World({ sport, seed: 50 + g, first: g & 1 }), ai = new AI(1, profile(lv), g); ai.dress(w.s.pl[1]); const p = w.s.pl[0]; let hid = -1, er = 0, b = 0, ax = 0, az = 0.6, load = 0.3, sw = 0;
+  for (let k = 0; k < 70000 && w.s.phase !== 'over'; k++) {
+    const s = w.s, c = { ...IDLEC, ax, az }; if (s.srv === 0 && (s.phase === 'serve' || s.phase === 'toss')) { if (s.phase === 'serve' && s.pt < 0.05) er = gauss(R) * sig / 1000; if (sport === 'tt') c.b = p.sw?.k === 'toss' ? (s.t < p.sw.at - 0.075 + er ? 1 : 0) : (s.pt > 0.5 ? 1 : 0); else c.b = s.pt > 0.5 && s.pt < 1.1 + er ? 1 : 0; }
+    else if (w.canPlay(p)) { if (s.ball.hid !== hid) { hid = s.ball.hid; er = gauss(R) * sig / 1000; ax = (rand(R) * 2 - 1) * 0.8; az = 0.35 + rand(R) * 0.55; b = [1, 1, 2, 4][(rand(R) * 4) | 0]; sw = 0; c.b = 0; } else { const q = w.S.intercept(w, p, s.t), I = w.ideal(p, s.t); if (q && +run) { const dx = q.stand[0] - p.x, dz = q.stand[1] - p.z, d = Math.hypot(dx, dz); if (d > 0.25) { c.mx = dx / d * run; c.mz = dz / d * run; } } if (I && !sw) { const rel = I.t - w.S.lead + er; if (s.t < rel) { if (s.t > rel - load) c.b = b; } else if (p.sw?.k === 'load') { sw = 1; tries++; } } } }
+    w.step({ 0: c, 1: ai.cmd(w) }); for (const e of w.events) { if (e.type === 'swing' && e.id === 0 && e.air) { air++; why[e.why || 'none'] = (why[e.why || 'none'] || 0) + 1; } if (e.type === 'hit' && e.id === 0 && !e.serve) sh++; if (e.type === 'point') { pt++; const k2 = (e.win === 0 ? 'W ' : 'L ') + e.why + (e.id === 0 ? ' mine' : ' his'); un[k2] = (un[k2] || 0) + 1; } if (e.type === 'let') un.let = (un.let || 0) + 1; }
+  } w.s.win === 0 ? W++ : L++; }
+console.log(sport, lv, sig + 'ms', `games ${W}-${L}`, `swings ${tries} hit ${sh} air ${air}`, JSON.stringify(why), `points ${pt}`, JSON.stringify(un));

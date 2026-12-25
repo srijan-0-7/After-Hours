@@ -1,0 +1,22 @@
+// Makes site/look/venues.bin and the pictures in site/look/venues/ from site/look/venues-make.js.
+// Run after changing that file or the basketball and racket halls it borrows from:  node tools/bake-venues.mjs
+import { chromium } from 'playwright'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
+const SITE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'site'), OUT = path.join(SITE, 'look', 'venues'), type = { js: 'text/javascript', html: 'text/html' };
+const b = await chromium.launch({ channel: 'msedge' }), p = await b.newPage(); p.on('pageerror', (e) => { console.error(e); process.exitCode = 1; });
+await p.route('http://bake.test/**', (r) => { const u = new URL(r.request().url()).pathname; if (u === '/') return r.fulfill({ contentType: 'text/html', body: '<script src="three.js"></script>' }); const f = path.join(SITE, u); return fs.existsSync(f) ? r.fulfill({ path: f, contentType: type[f.split('.').pop()] }) : r.fulfill({ status: 404 }); });
+await p.goto('http://bake.test/');
+const res = await p.evaluate(async () => {
+  const { make } = await import('/look/venues-make.js'), { rooms, own } = make(), images = [], seen = new Map(), chunks = []; let size = 0;
+  const put = (T, src, f = (x) => x) => { const a = T.from(src, f); while (size % 4) { chunks.push(new Uint8Array(1)); size++; } const at = size; chunks.push(new Uint8Array(a.buffer)); size += a.byteLength; return at; };
+  const enc = (c, t, q) => new Promise((ok) => c.toBlob((bl) => { const r = new FileReader(); r.onload = () => ok(r.result.split(',')[1]); r.readAsDataURL(bl); }, t, q));
+  const image = async (t) => { if (!t) return -1; if (seen.has(t)) return seen.get(t); const k = images.length, c = t.image, big = Math.max(c.width, c.height) > 600, pixel = t.magFilter === THREE.NearestFilter; const m = { file: `v${k}.${big ? 'webp' : 'png'}`, repeat: t.wrapS === THREE.RepeatWrapping, pixel, data: await enc(c, big ? 'image/webp' : 'image/png', 0.93) };
+    if (big && !pixel) { const s = document.createElement('canvas'); s.width = Math.round(c.width / 2); s.height = Math.round(c.height / 2); const g = s.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, s.width, s.height); m.small = `v${k}s.webp`; m.smallData = await enc(s, 'image/webp', 0.92); } images.push(m); seen.set(t, k); return k; };
+  const part = async (d) => { const nv = d.p.length / 3, n4 = [], c4 = []; for (let i = 0; i < nv; i++) { for (let k = 0; k < 3; k++) { n4.push(Math.round(d.n[i * 3 + k] * 127)); c4.push(Math.min(65535, Math.round(d.c[i * 3 + k] / 4 * 65535))); } n4.push(0); c4.push(65535); }
+    return { nv, ni: d.i.length, p: put(Float32Array, d.p), n: put(Int8Array, n4), u: put(Float32Array, d.u), c: put(Uint16Array, c4), i: put(nv > 65535 ? Uint32Array : Uint16Array, d.i), img: d.lit && !d.tile ? -1 : await image(d.tile ? own[d.tile] : d.map), lit: d.lit, clear: d.clear, gloss: d.gloss, net: d.net, cut: d.cut, two: d.two }; };
+  const out = []; for (const [name, box, list, fest, lamps, panes, dome, lampY] of rooms) { const L = [], F = []; for (const d of list.values()) L.push(await part(d)); for (const d of fest.values()) F.push(await part(d)); out.push({ name, box, lamps, panes, dome, lampY, list: L, fest: F }); }
+  const all = new Uint8Array(size); let o = 0; for (const c of chunks) { all.set(c, o); o += c.length; } let s = ''; for (let i = 0; i < all.length; i += 32768) s += String.fromCharCode(...all.subarray(i, i + 32768)); return { bin: btoa(s), images, rooms: out };
+});
+await b.close(); fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });
+for (const m of res.images) { fs.writeFileSync(path.join(OUT, m.file), Buffer.from(m.data, 'base64')); if (m.small) fs.writeFileSync(path.join(OUT, m.small), Buffer.from(m.smallData, 'base64')); delete m.data; delete m.smallData; }
+const head = Buffer.from(JSON.stringify({ images: res.images, rooms: res.rooms })), n = Buffer.alloc(4); n.writeUInt32LE(head.length); fs.writeFileSync(path.join(SITE, 'look', 'venues.bin'), Buffer.concat([n, head, Buffer.alloc((4 - head.length % 4) % 4), Buffer.from(res.bin, 'base64')]));
+console.log('venues.bin', (fs.statSync(path.join(SITE, 'look', 'venues.bin')).size / 1e6).toFixed(2), 'MB,', res.images.length, 'pictures', (fs.readdirSync(OUT).reduce((a, f) => a + fs.statSync(path.join(OUT, f)).size, 0) / 1e6).toFixed(2), 'MB');

@@ -1,0 +1,269 @@
+<!doctype html><html><head><meta charset="utf-8"><title>KP Arcade</title>
+<style>body{margin:0;background:#08080e;color:#ffe7ab;font:600 17px system-ui;overflow:hidden}canvas{display:block;width:100vw!important;height:100vh!important;object-fit:fill}#status{position:fixed;top:47%;text-align:center;width:100%;pointer-events:none}</style></head>
+<body><canvas id="canvas" tabindex="0" oncontextmenu="return false"></canvas><div id="status">Loading arcade…</div>
+<script>
+const screenEl=document.querySelector('canvas'),msg=document.querySelector('#status');
+const getContext=screenEl.getContext.bind(screenEl);
+screenEl.getContext=(type,opts)=>getContext(type,type.includes('webgl')?{...opts,preserveDrawingBuffer:true}:opts);
+const pac=location.search==='?pacman',slug=location.search==='?mslug2',driver=slug?'mslug2':pac?'pacman':'tekken3je1';
+// The emulator draws in software at whatever size it thinks the window has. Pin that near the game's own
+// resolution and let the graphics card do the enlarging: fullscreen then costs nothing extra.
+const [WIDE,HIGH]=pac?[448,576]:slug?[640,448]:[512,480];
+for(const [k,v] of [['innerWidth',WIDE],['innerHeight',HIGH],['devicePixelRatio',1]])Object.defineProperty(window,k,{get:()=>v,set(){},configurable:true});
+Object.defineProperty(screenEl,'clientWidth',{get:()=>WIDE});Object.defineProperty(screenEl,'clientHeight',{get:()=>HIGH});
+screenEl.getBoundingClientRect=()=>new DOMRect(0,0,WIDE,HIGH);
+
+// ---- Pacing: the emulator is built to advance in 1 ms slices. One step here runs slices until the game has drawn its next
+// picture, so every screen refresh shows exactly one new game frame, on 60, 144 or 165 Hz, without ever blocking the browser. ----
+let drawn=0;
+for(const G of [window.WebGLRenderingContext,window.WebGL2RenderingContext])if(G)for(const f of ['drawArrays','drawElements']){
+ const real=G.prototype[f];G.prototype[f]=function(...a){drawn++;return real.apply(this,a)}
+}
+// Every finished picture passes through here as plain memory (blue, green, red, unused). Anything that needs to look at the
+// game reads it from there: asking the graphics card for it back would stall the game.
+let shot=null,onPicture=null;
+for(const G of [window.WebGLRenderingContext,window.WebGL2RenderingContext])if(G){
+ const real=G.prototype.texSubImage2D;G.prototype.texSubImage2D=function(...a){
+  if(a[4]===WIDE&&a[5]===HIGH&&a[8]?.byteLength===WIDE*HIGH*4){shot=a[8];onPicture?.(shot)}
+  return real.apply(this,a)
+ }
+}
+/** Average a region (fractions of the picture) down to cols x rows, as RGBA. Null before the first picture. */
+function peek(x,y,w,h,cols,rows){
+ if(!shot)return null;
+ const px=new Uint8Array(HEAPU8.buffer,shot.byteOffset,WIDE*HIGH*4),out=new Uint8ClampedArray(cols*rows*4);
+ const X=i=>Math.round((x+w*i/cols)*WIDE),Y=j=>Math.round((y+h*j/rows)*HIGH);
+ for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
+  let b=0,g=0,r=0,n=0;
+  for(let v=Y(j),v1=Math.max(v+1,Y(j+1));v<v1;v++)for(let u=X(i),u1=Math.max(u+1,X(i+1));u<u1;u++){const k=(v*WIDE+u)*4;b+=px[k];g+=px[k+1];r+=px[k+2];n++}
+  const o=(j*cols+i)*4;out[o]=r/n;out[o+1]=g/n;out[o+2]=b/n;out[o+3]=255
+ }
+ return out
+}
+window.cabStrip=()=>peek(0,0,1,1/16,224,18);   // Pac-Man's score line, for telling whose turn it is
+const now=performance.now.bind(performance),realFrame=window.requestAnimationFrame.bind(window),STEP=1000/60;
+let skew=0;performance.now=()=>now()+skew;   // the emulator's on-screen notices expire by this clock
+const pace={run:true,fast:false,steps:0,late:0,over:0};window.pace=pace;
+let runner=null,owed=0,last=0,period=STEP;
+window.requestAnimationFrame=f=>{if(f===Module.mainRunner||f.name==='Browser_mainLoop_runner'){Module.mainRunner=f;runner=f;return 0}return realFrame(f)};
+function step(t){
+ if(!runner)return false;
+ if(ready)slug?pollSlug():pollKeys();
+ const before=drawn;
+ for(let i=0;i<20&&drawn===before&&runner;i++){const f=runner;runner=null;f(t)}
+ pace.steps++;return true
+}
+function frameTick(t){
+ realFrame(frameTick);
+ const gap=t-last;last=t;
+ if(!runner||!pace.run)return void(owed=0);
+ if(pace.fast){const stop=now()+12;do step(t);while(now()<stop&&runner);return}
+ if(gap>0&&gap<60)period+=(gap-period)*.05;
+ // A 59-61 Hz screen gets one step per refresh. Anything else runs from the clock, on the nearest refresh.
+ let n;
+ if(Math.abs(period-STEP)<.45)n=Math.max(1,Math.min(2,Math.round(gap/STEP)));
+ else{owed=Math.min(owed+gap/STEP,2.5);n=Math.floor(owed+period/STEP*.5);owed-=n}
+ if(gap>STEP*1.6)pace.late++;
+ const a=now();
+ for(let i=0;i<n;i++){step(t)}
+ if(now()-a>STEP)pace.over++
+}
+realFrame(frameTick);
+// Tekken 3 base roster. Hit levels and command inputs from the Tekken 3 command tables.
+if(!pac&&!slug){
+
+ const templates=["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"].map(s=>Uint8Array.from(atob(s),x=>x.charCodeAt(0)));
+ window.fighters=[-1,-1];
+ // Bilinear matches the fingerprints best: error 9-15 for all ten fighters, limit 24.
+ const FW=Math.round(WIDE*.303),FH=Math.round(HIGH*.48),big=new OffscreenCanvas(FW,FH),small=new OffscreenCanvas(12,14);
+ const bigCtx=big.getContext('2d',{willReadFrequently:true}),smallCtx=small.getContext('2d',{willReadFrequently:true});smallCtx.imageSmoothingQuality='low';
+ function face(side){
+  bigCtx.putImageData(new ImageData(peek(side?.593:.104,.147,.303,.48,FW,FH),FW,FH),0,0);
+  smallCtx.drawImage(big,0,0,12,14);return smallCtx.getImageData(0,0,12,14).data
+ }
+ function match(data){
+  let best=1e9,id=-1;
+  templates.forEach((a,i)=>{
+   for(const flip of [false,true]){
+    let diff=0;
+    for(let j=0;j<a.length&&diff<best;j++){
+     const x=Math.floor(j/3)%12;
+     diff+=Math.abs(a[j]-data[(Math.floor(j/36)*12+(flip?11-x:x))*4+j%3])
+    }
+    if(diff<best){best=diff;id=i}
+   }
+  });
+  return [id,best/504]
+ }
+ window.matchFace=match;
+ window.scanFaces=()=>shot?[match(face(0)),match(face(1))]:[[-1,99],[-1,99]];
+ const previous=[-1,-1];
+ setInterval(()=>{
+  if(!ready||!pace.run||pace.fast)return;
+  window.scanFaces().forEach(([id,error],side)=>{
+   if(error>24){previous[side]=-1;return}
+   if(previous[side]===id&&fighters[side]!==id){fighters[side]=id;parent.postMessage({tek:side,id},location.origin)}
+   previous[side]=id
+  })
+ },400)
+}
+let bytes,ready=false;
+const contexts=[];
+const AudioBase=window.AudioContext;
+/* ---- Sound: the stock player used 85 ms blocks on the main thread, at 48 kHz for 44.1 kHz sound: late, sharp and always running dry.
+   Here each game step hands its own samples to an audio-thread ring that keeps about 40 ms ready and follows the clock by tiny rate changes. ---- */
+let sound=null;
+const RING=`registerProcessor('ring',class extends AudioWorkletProcessor{
+ constructor(o){super();this.n=1<<15;this.b=[new Float32Array(this.n),new Float32Array(this.n)];this.w=0;this.r=0;this.on=false;this.target=sampleRate*o.processorOptions.hold;this.avg=this.target;this.gain=0;this.trim=o.processorOptions.trim;this.under=0;this.drop=0;this.lo=1e9;this.t=0;
+  this.port.onmessage=e=>{const [l,r]=e.data,n=this.n;if(this.w-this.r+l.length>n-256){this.r=this.w-this.target;this.drop++}for(let i=0;i<l.length;i++){const k=(this.w+i)&(n-1);this.b[0][k]=l[i];this.b[1][k]=r[i]}this.w+=l.length;const f=this.w-this.r;if(f>this.target*3){this.r=this.w-this.target;this.avg=this.target;this.drop++}}}
+ process(_,out){const [L,R]=out[0],n=this.n-1,N=L.length;let f=this.w-this.r;if(!this.on&&f>=this.target){this.on=true;this.avg=f}
+  this.avg+=(f-this.avg)*.004;const e=(this.avg-this.target)/this.target,rate=1+Math.max(-.025,Math.min(.025,this.trim+e*.012));if(this.on)this.trim=Math.max(-.02,Math.min(.02,this.trim+e*8e-6));if(this.on)this.lo=Math.min(this.lo,f);
+  for(let i=0;i<N;i++){if(this.on&&this.w-this.r<3){this.on=false;this.under++}
+   const go=this.on?1:0;this.gain+=(go-this.gain)*.02;const p=Math.floor(this.r),u=this.r-p;
+   for(let c=0;c<2;c++){const b=this.b[c],v=b[p&n]+(b[(p+1)&n]-b[p&n])*u;(c?R:L)[i]=v*this.gain}
+   if(this.on)this.r+=rate}
+  if(++this.t%375===0){this.port.postMessage({under:this.under,drop:this.drop,low:this.lo/sampleRate*1000,fill:this.avg/sampleRate*1000});this.lo=1e9}
+  return true}})`;
+let master=1,quiet=true;   // silent while warming up behind the title screen
+function openSound(){
+ const ctx=new AudioBase({sampleRate:44100,latencyHint:'interactive'}),gain=ctx.createGain(),tap=ctx.createMediaStreamDestination();
+ contexts.push(ctx);ctx.tap=tap;gain.gain.value=master;gain.connect(ctx.destination);gain.connect(tap);
+ sound={ctx,gain,ring:null};window.soundStats={};
+ if(ctx.audioWorklet)ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([RING],{type:'text/javascript'}))).then(()=>{
+  const ring=new AudioWorkletNode(ctx,'ring',{numberOfInputs:0,outputChannelCount:[2],processorOptions:{hold:.036,trim:pac?60/60.606-1:slug?60/59.185-1:0}});
+  ring.port.onmessage=e=>window.soundStats=e.data;ring.connect(gain);sound.ring=ring
+ });
+ else{ // plain http on a LAN has no audio worklet: small scheduled buffers instead
+  let next=0;sound.ring={port:{postMessage([l,r]){
+   const b=ctx.createBuffer(2,l.length,44100),src=ctx.createBufferSource(),t=ctx.currentTime;b.copyToChannel(l,0);b.copyToChannel(r,1);
+   if(next<t||next>t+.16)next=t+.045;src.buffer=b;src.connect(gain);src.start(next);next+=b.duration}}}
+ }
+}
+const hook=(name,fn)=>Object.defineProperty(window,name,{get:()=>fn,set(){}});
+hook('jsmame_set_mastervolume',db=>{master=Math.max(0,Math.min(1,1+ +db/32));if(sound)sound.gain.gain.value=master});
+hook('jsmame_update_audio_stream',(ptr,count)=>{
+ if(!sound)openSound();
+ if(!sound.ring||sound.ctx.state!=='running'||!pace.run||pace.fast||quiet||!count)return;
+ const L=new Float32Array(count),R=new Float32Array(count),H=HEAP16;let o=ptr>>1;
+ for(let i=0;i<count;i++){L[i]=H[o++]/32768;R[i]=H[o++]/32768}
+ sound.ring.port.postMessage([L,R],[L.buffer,R.buffer])
+});
+hook('jsmame_sample_count',()=>0);
+// Keys are applied right before a game step reads them. A press lasts at least two steps, so the shortest tap still
+// registers, and quick double taps stay two taps even when they arrive together over the network.
+const lines=new Map();
+function pollKeys(){
+ for(const [code,k] of lines){
+  k.age++;
+  if(!k.q.length){if(!k.on)lines.delete(code);continue}
+  if(k.on&&k.age<2)continue;
+  const next=k.q.shift();if(next===k.on)continue;
+  JSMAME.sdl_sendkeyboardkey(+next,code);k.on=next;k.age=0
+ }
+}
+// Neo Geo reads edges on its own clock. Preserve a short press and
+// the release between two taps, even if both arrive in one network batch.
+const opposite=new Map([[80,79],[79,80],[82,81],[81,82],[7,10],[10,7],[21,9],[9,21]]);
+const buttons=new Map();
+function slugKey(code,down){
+ if(down&&opposite.has(code)){
+  const old=buttons.get(opposite.get(code));
+  if(old){old.held=false;old.taps=0}
+ }
+ let b=buttons.get(code);
+ if(!b){b={held:false,on:false,age:0,taps:0};buttons.set(code,b)}
+ if(b.held===down)return;
+ b.held=down;
+ if(down)b.taps=Math.min(2,b.taps+1)
+}
+function pollSlug(){
+ for(const [code,b] of buttons){
+  const fire=code===224||code===4;
+  const move=opposite.has(code);
+  b.age++;
+  let next=b.on;
+  if(b.on&&b.age>=(move?1:2)&&(!b.held||b.taps||fire&&b.age>=6))next=false;
+  if(!b.on&&(b.taps||b.held)&&b.age>=(fire&&!b.taps?3:1))next=true;
+  if(next!==b.on){
+   JSMAME.sdl_sendkeyboardkey(+next,code);
+   if(next&&b.taps)b.taps--;
+   b.on=next;b.age=0
+  }
+  if(!b.on&&!b.held&&!b.taps)buttons.delete(code)
+ }
+}
+window.cabKey=(code,down)=>{
+ if(!ready)return;
+ if(slug)return slugKey(code,down);
+ let k=lines.get(code);
+ if(!k){k={q:[],on:false,age:9};lines.set(code,k)}
+ if((k.q.length?k.q[k.q.length-1]:k.on)!==down)k.q.push(down)
+};
+window.cabSound=()=>contexts.forEach(c=>c.resume().catch(()=>{}));
+window.cabStream=()=>{
+ let stream;
+ if(window.MediaStreamTrackGenerator&&window.VideoFrame){
+  // Hand each picture straight to the video link, exactly once. Skip one only if the link is still busy.
+  const track=new MediaStreamTrackGenerator({kind:'video'}),out=track.writable.getWriter();
+  let waiting=0;
+  onPicture=px=>{
+   if(track.readyState==='ended'){onPicture=null;return}
+   if(waiting>2)return;
+   const f=new VideoFrame(px,{format:'BGRX',codedWidth:WIDE,codedHeight:HIGH,timestamp:Math.round(now()*1000)});
+   waiting++;out.write(f).catch(()=>f.close()).finally(()=>waiting--)
+  };
+  stream=new MediaStream([track])
+ }else stream=screenEl.captureStream(60);
+ const c=contexts.find(c=>c.tap);
+ if(c)stream.addTrack(c.tap.stream.getAudioTracks()[0]);
+ return stream
+};
+
+var Module={
+ canvas:screenEl,
+ arguments:[driver,'-rompath','/roms','-skip_gameinfo','-window','-nokeepaspect','-resolution',WIDE+'x'+HIGH,'-video','soft','-samplerate','44100','-nothrottle','-audio_latency','1'],
+ print:console.log,printErr:console.warn,
+ preRun:[function(){
+   Module.FS_createPath('/','roms',true,true);
+   Module.FS_createDataFile('/roms',driver+'.zip',bytes,true,false,true);
+ }],
+ onAbort:e=>{msg.textContent='Arcade stopped';console.error(e)},
+ onRuntimeInitialized(){msg.hidden=true;ready=true;warm().catch(e=>{console.warn('No snapshot, normal start',e);pace.fast=false;pace.run=true;quiet=false;parent.postMessage({booted:true},location.origin)})}
+};
+/* ---- Instant start: restore a snapshot taken at the start of play, instead of sitting through the machine's power-on tests. ---- */
+const states={},stepped=n=>new Promise(res=>{const goal=pace.steps+n,f=()=>pace.steps>=goal?res():setTimeout(f,4);f()});
+async function snapshot(name){
+ const r=await fetch('/kp/state/'+driver+'-'+name+'.sta');if(!r.ok)throw Error('no '+name);
+ states[name]=new Uint8Array(await r.arrayBuffer())
+}
+const wanted=['solo','duo'].map(n=>snapshot(n));wanted.forEach(p=>p.catch(()=>{}));
+async function restore(name){
+ if(!states[name])return false;
+ Module.FS_createPath('/','sta/'+driver,true,true);
+ try{Module.FS_unlink('/sta/'+driver+'/'+name+'.sta')}catch{}
+ Module.FS_createDataFile('/sta/'+driver,name+'.sta',states[name],true,true,true);
+ JSMAME.load(name);pace.run=true;pace.fast=false;await stepped(2);
+ skew+=9000;await stepped(1);                 // expire the "state loaded" notice
+ return true
+}
+async function warm(){
+ await wanted[0];
+ await stepped(3);await restore('solo');
+ pace.run=false;window.cabLoaded='solo';
+ parent.postMessage({booted:true,instant:true},location.origin)
+}
+/** Begin playing at once. False when there is no snapshot: the caller then boots the machine the long way. */
+window.cabBegin=async mode=>{
+ if(!window.cabLoaded)return false;
+ if(mode!=='solo'){try{await wanted[1]}catch{return false}}
+ if(window.cabLoaded!==mode&&!await restore(mode))return false;
+ window.cabLoaded='used';quiet=false;pace.run=true;return true
+};
+(async()=>{
+ const r=await fetch(slug?'/kp/mslug2.zip':pac?'/kp/pacman.zip':'/kp/game.zip');
+ if(!r.ok)throw Error(r.status);
+ bytes=new Uint8Array(await r.arrayBuffer());
+ const s=document.createElement('script');s.src=slug?'/kp/neogeo.js':pac?'/kp/pacman.js':'/kp/mame.js';document.body.append(s)
+})().catch(e=>{msg.textContent='Cannot load this cabinet';console.error(e)});
+</script></body></html>
+

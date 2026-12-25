@@ -1,0 +1,15 @@
+// Hostel Premier League: four hostels, a round robin, semifinals and a night final. Other fixtures are played by the same engine, ball by ball.
+import { World } from '../sim/world.js';
+import { Match, worldCfg } from './match.js';
+export const TEAMS = [{ name: 'Aryabhatta Strikers', color: '#7a1c30', mark: 'A' }, { name: 'Gargi Warriors', color: '#1c4f7a', mark: 'G' }, { name: 'Rabindra Royals', color: '#1f6b45', mark: 'R' }, { name: 'Gomati Titans', color: '#5b3a86', mark: 'T' }];
+const ROUNDS = [[[0, 1], [2, 3]], [[0, 2], [1, 3]], [[0, 3], [1, 2]]];
+export const newLeague = (me, names) => ({ me, names: names || TEAMS.map((t) => t.name), round: 0, res: [], stage: 'group', champion: null, seed: Math.floor(Math.random() * 1e6) });
+export function table(L) { const T = L.names.map((name, i) => ({ i, name, p: 0, w: 0, t: 0, pts: 0, nr: 0 })); for (const r of L.res) { if (r.stage !== 'group') continue; const [a, b] = [T[r.a], T[r.b]]; a.p++; b.p++; const d = r.sa / r.ba - r.sb / r.bb; a.nr += d * 6; b.nr -= d * 6; if (r.w < 0) { a.t++; b.t++; a.pts++; b.pts++; } else { T[r.w].w++; T[r.w].pts += 2; } } return T.sort((x, y) => y.pts - x.pts || y.nr - x.nr || x.i - y.i); }
+export function fixtures(L) { if (L.stage === 'group') return ROUNDS[L.round] || []; if (L.stage === 'semi') { const t = table(L).map((x) => x.i); return [[t[0], t[3]], [t[1], t[2]]]; } if (L.stage === 'final') { const s = L.res.filter((r) => r.stage === 'semi'); return [[s[0].w, s[1].w]]; } return []; }
+export const myGame = (L) => fixtures(L).find((f) => f.includes(L.me)) || null;
+/** Balls each side counts for run rate: all of them when bowled out. */
+const rate = (I) => Math.max(1, I.wk >= I.wickets ? I.overs * 6 : I.legal);
+export function record(L, a, b, m) { const s = m.s, A = s.inn[0].team === L.names[a] ? s.inn[0] : s.inn[1], B = A === s.inn[0] ? s.inn[1] : s.inn[0]; let w = s.result.tie ? -1 : A.runs > B.runs ? a : b; if (w < 0 && L.stage !== 'group') w = table(L).findIndex((t) => t.i === a) < table(L).findIndex((t) => t.i === b) ? a : b; L.res.push({ stage: L.stage, a, b, sa: A.runs, wa: A.wk, ba: rate(A), sb: B.runs, wb: B.wk, bb: rate(B), w }); }
+/** Plays one unwatched fixture in small slices so the page keeps its frame rate. */
+export async function simulate(L, a, b, live = () => true) { const seed = L.seed + L.res.length * 131, w = new World(worldCfg('league', { seed, assist: 0 })), m = new Match(w, 'league', { level: 0.5, human: [false, false], names: [L.names[a], L.names[b]], overs: 2, first: seed % 2 ? 'bat' : 'bowl' }); m.start(); let last = performance.now(); for (let i = 0; i < 60 * 60 * 12 && !m.done; i++) { w.step(m.pre({})); m.post(w.events); if (performance.now() - last > 7) { await new Promise((r) => setTimeout(r)); if (!live()) return false; last = performance.now(); } } if (!m.done) return false; record(L, a, b, m); return true; }
+export function advance(L) { if (L.stage === 'group') { L.round++; if (L.round >= 3) L.stage = 'semi'; } else if (L.stage === 'semi') L.stage = 'final'; else if (L.stage === 'final') { L.champion = L.res[L.res.length - 1].w; L.stage = 'done'; } }

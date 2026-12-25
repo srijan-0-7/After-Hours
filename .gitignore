@@ -1,0 +1,35 @@
+# Installed or generated
+node_modules/
+__pycache__/
+*.pyc
+.live/
+.bin/
+.wrangler/
+cloudflare/public/
+cloudflare/arcade.js
+*.log
+
+# Private: player data, passwords, current links
+*.sqlite3
+*.sqlite3-*
+admin.json
+.dev.vars
+.env
+LINK.txt
+
+# Arcade files belong to their owners. Never commit games, firmware, saved states, emulator builds or their artwork.
+arcade-runtime/roms/
+arcade-runtime/states/
+arcade-runtime/screens/
+arcade-runtime/smooth/
+arcade-runtime/original/
+arcade-runtime/deps/
+*.dll
+*.exe
+*.zip
+*.chd
+*.wasm.gz
+mame*.js.gz
+site/look/tekken3-*
+site/look/mslug2-*
+site/look/mvsc2-*

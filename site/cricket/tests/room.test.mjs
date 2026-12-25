@@ -1,0 +1,28 @@
+// Whole two-player matches through the server's own Hub and Room, without waiting for real time. Checks results, records, secrecy and bad input.
+import { Hub } from '../../../cricket_server/hub.mjs';
+import { packCmd, patch, quant, validCmd, unpackCmd, PROTO } from '../net/protocol.js';
+import { batCmd, makeBat } from '../ai/batsman.js';
+import assert from 'node:assert/strict';
+const only = process.argv[2];
+for (const mode of only ? [only] : ['super', 'versus', 'duo', 'sixduel', 'trick', 'gully']) {
+  const box = { 1: [], 2: [] }, recs = [], logs = [], bytes = { 1: 0, 2: 0 }, kinds = {}; const hub = new Hub({ send: (id, d) => { const text = JSON.stringify(d); bytes[id] += text.length; box[id].push(JSON.parse(text)); }, drop: () => {}, record: (r) => recs.push(r), log: (m) => logs.push(m) }); hub.open(1); hub.open(2);
+  hub.message(1, { t: 'create', v: PROTO, name: '<b>Asha</b>', hand: -1 }); const code = box[1].find((d) => d.t === 'joined').code; hub.message(2, { t: 'join', v: PROTO, code: 'zzzzzz', name: 'x' }); assert.equal(box[2].at(-1).code, 'no-room'); hub.message(2, { t: 'join', v: PROTO, code, name: 'Ravi' }); hub.message(2, { t: 'mode', id: mode }); assert.equal(box[2].at(-1).code, 'not-host'); hub.message(1, { t: 'mode', id: mode, opts: { overs: 1, assist: 99, house: { oneBounce: true, evil: true } } });
+  hub.message(1, { t: 'ready', v: true }); hub.message(2, { t: 'ready', v: true }); assert.deepEqual(logs, [], 'no errors'); const r = [...hub.rooms.values()][0]; assert.equal(r.phase, 'running'); assert.equal(r.seats[0].name, 'bAshab'); assert.equal(r.opts.assist, 0.6);
+  const A = [0, 1].map(() => makeBat(0.75, 0.6)), sh = [null, null], held = [0, 0]; let seq = [0, 0], t = 0, n = 0, cpu = performance.now();
+  const hist = new Map(); let checked = 0;
+  while (r.phase === 'running' && n < 60 * 60 * 9) {
+    n++; t += 1000 / 60; const g = r.g, w = g.w, s = w.s; for (const p of [0, 1]) { const role = g.m.role(p); let q = { az: 0, b: 0, f: 1 }; if (role === 'striker') { const ai = s.batter.ai; s.batter.ai = { read: true, help: 1 }; q = batCmd(w, A[p], g.m.sit()); s.batter.ai = ai; } else if (role === 'bowler') { q.field = 'spread'; if (g.m.s.picking && s.pt > 0.3) q.plan = { id: 'yorker', len: 1.7, line: 0.1, swing: 1, arm: 1, effort: 0.7 }; held[p] = s.phase === 'runup' && s.pt > s.runT - 0.13 ? 1 : 0; q.rel = !!held[p]; } r.seats[p].input.push(++seq[p], [packCmd(q)], t); }
+    r.step(t); if (r.g) { hist.set(r.g.w.s.tick, quant(r.g.w.s.ball.p, 1e5)); hist.delete(r.g.w.s.tick - 30); } for (const p of [0, 1]) { const L = box[p + 1]; for (const d of L) { for (const k of ['w', 'm', 'e']) if (d[k] && (d.t === 's')) kinds[k] = (kinds[k] || 0) + JSON.stringify(d[k]).length; if (d.t === 'start') sh[p] = d.w; else if (d.t === 's') sh[p] = patch(sh[p], d.w); } L.keep = L.filter((d) => d.t !== 's'); box[p + 1] = L.keep; const v = sh[p]; if (g.m.role(p) !== 'bowler' && g.m.humanBowls() && v.next && (v.phase === 'ready' || v.phase === 'runup')) assert.equal(v.next.hidden, 1); const was = hist.get(v.tick); if (was) { checked++; assert.deepEqual(v.ball.p, was, 'the patches rebuild the state'); } }
+  }
+  cpu = (performance.now() - cpu) / n; assert.equal(r.phase, 'ended', mode + ' finished'); assert.ok(checked > 1000, 'compared ' + checked); const end = [1, 2].map((i) => box[i].filter((d) => d.t === 'end').at(-1)); assert.deepEqual(end[0], end[1]); hub.message(1, { t: 'rematch' }); assert.equal(r.phase, 'ended'); hub.message(2, { t: 'rematch' }); assert.equal(r.phase, 'running'); assert.deepEqual(logs, []);
+  for (let i = 0; i < 20; i++) hub.message(1, { t: 'i', s: 1e9, c: [[NaN]] }); hub.message(1, { t: 'p', c: 1 }); hub.message(1, null); assert.equal(r.phase, 'running'); hub.message(2, { t: 'leave' }); assert.equal(r.phase, 'lobby'); assert.ok(box[1].some((d) => d.t === 'left'));
+  console.log(`${mode}: ok in ${(n / 60).toFixed(0)} s of play, ${JSON.stringify(end[0].result.text)}, ${cpu.toFixed(2)} ms a tick with both players, ${(bytes[1] / 1024 / n * 60).toFixed(1)} KB/s (${Object.entries(kinds).map(([k, v]) => k + ' ' + (v / 2048 / n * 60).toFixed(1))})\n   ${recs.map((q) => `${q.board} ${q.name} ${q.value}`).join(', ')}`);
+}
+{ // the clothes of the campus travel with the seat
+  const box = { 1: [], 2: [], 3: [] }, hub = new Hub({ send: (id, d) => box[id].push(JSON.parse(JSON.stringify(d))), drop: () => {}, record: () => {}, log: (m) => assert.fail(m) }), A = '021000030a50a007', B = '13200004zz90b01z', room = (i) => box[i].filter((d) => d.t === 'room').at(-1).players.map((p) => p.wear); for (const i of [1, 2, 3]) hub.open(i);
+  hub.message(1, { t: 'create', v: PROTO, name: 'A', wear: A }); const { code } = box[1].find((d) => d.t === 'joined'); hub.message(2, { t: 'join', v: PROTO, code, name: 'B', wear: B }); assert.deepEqual(room(1), [A, B]); assert.deepEqual(room(2), [A, B]);
+  hub.message(1, { t: 'ready', v: true }); hub.message(2, { t: 'ready', v: true }); const token = box[2].find((d) => d.t === 'joined').token; hub.closed(2); hub.message(3, { t: 'resume', v: PROTO, code, token, eid: 0 }); assert.deepEqual(room(3), [A, B], 'after a cut');
+  for (const wear of ['<b>', 'ABCDEFGHIJKLMNOP', A + '0', 5, { a: 1 }, undefined]) { hub.open(9); box[9] = []; hub.message(9, { t: 'create', v: PROTO, name: 'X', wear }); assert.deepEqual(room(9), ['']); hub.message(9, { t: 'leave' }); hub.closed(9); }
+  console.log('clothes: both sides, after a cut, bad codes refused');
+}
+assert.ok(validCmd(packCmd({ az: 9, b: 1e9, f: -3, r: 7, plan: { id: 'seam', len: 99 } }))); assert.ok(!validCmd([0, 0, 0, 0, 0, 0, 0, [99, 0, 0, 0, 0, 0]])); assert.equal(unpackCmd(packCmd({ plan: { id: 'googly', len: 4, line: -0.1, swing: 1, arm: -1, effort: 0.5 } })).plan.arm, -1);

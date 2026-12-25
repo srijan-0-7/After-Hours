@@ -16,6 +16,9 @@ async def until(ws, *kinds):
 
 
 def children(pid):
+    if os.name != 'nt':
+        rows = [l.split(None, 2) for l in subprocess.run(['ps', '-eo', 'pid=,ppid=,args='], capture_output=True, text=True).stdout.splitlines()]
+        return [(int(r[0]), r[2]) for r in rows if len(r) == 3 and int(r[1]) == pid]
     out = subprocess.run(['powershell', '-NoProfile', '-Command', f'Get-CimInstance Win32_Process -Filter "ParentProcessId={pid}" | % {{ "$($_.ProcessId) $($_.CommandLine)" }}'], capture_output=True, text=True).stdout
     return [(int(l.split()[0]), l) for l in out.splitlines() if l.strip()]
 

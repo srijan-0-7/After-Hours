@@ -242,6 +242,12 @@ matters more than speed. Everyone nearby sees you train.
 <img src="docs/media/place-knowledge-park.jpg" alt="Knowledge Park and the Tree of NITA" width="100%">
 
 - **Tree of NITA** (`Y`): hang a wish, a gift, a confession or a memory for the whole campus to read. Notes can be anonymous.
+- **Students on campus**: about 460 students walk, sit and chat around every place. They are bots with made-up names. Press `E` next to one
+  to challenge them at badminton, table tennis, basketball, cricket or penalties.
+- **Play a game**: the button on the title screen looks for a real player first. When nobody is free, a bot steps in.
+- **Cats and dogs** (`E`): around most places, and they like to be petted.
+- **Santa's sleigh**: crosses the campus every five minutes while the Christmas layer is on and drops gifts by parachute. Look for the column of
+  light and press `E` to open one: fast boots, spring shoes or an outfit.
 - **Snowballs** (`T`): hit friends, students and snowmen. `X` switches the Christmas layer.
 - **Campus chat** (`Enter`): one channel for everybody, whatever they are playing. In a room, `Tab` switches to Room, Nearby and Party.
 - **Your character**: name, branch, hostel, clothes, hair and glasses, on the title screen under **Character**.

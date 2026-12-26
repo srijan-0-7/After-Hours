@@ -34,7 +34,7 @@ export class Game {
     this.hud = new Hud(this.root, this.sport); this.input = new Input(this.canvas, this.sport, { keys: S.keys, onKey: (k, d) => this.key(k, d), onLock: (l) => { if (l) this.unhand(false); else if (this.state === 'replay' && this.R?.auto) { this.endReplay(); this.pause(true); } else if (this.state === 'play' && !this.input.free && !this.hands) this.pause(true); } }); this.menus = new Menus(this.root, this); this.skip = () => { if (this.state === 'replay' && this.R?.auto && this.R.x > 20) this.endReplay(); }; this.canvas.addEventListener('pointerdown', this.skip);
     if (isTouch()) this.makeTouch(); else { this.onTouch = (e) => { if (e.pointerType === 'touch') this.makeTouch(); }; addEventListener('pointerdown', this.onTouch, true); }
     await Promise.all([this.audio.ready, this.css.ready]); if (this.dead) return; this.audio.ambience(this.stage.time); this.onResize = () => this.stage.resize(); addEventListener('resize', this.onResize); this.idle(); await this.ready0(); if (this.dead) return; this.load.remove(); this.load = null;
-    this.frame = this.frame.bind(this); this.last = performance.now(); this.raf = requestAnimationFrame(this.frame); if (this.o.room) { this.go('friend'); this.join(this.o.room); } else this.go(this.o.lobby ? 'friend' : 'main');
+    this.frame = this.frame.bind(this); this.last = performance.now(); this.raf = requestAnimationFrame(this.frame); if (this.o.room) { this.go('friend'); this.join(this.o.room); } else if (this.o.bot) this.versus(this.o.bot); else this.go(this.o.lobby ? 'friend' : 'main');
   }
   /** Shaders first, then one full rehearsal, then a level this device can hold. */
   async ready0() {
@@ -58,6 +58,8 @@ export class Game {
     const names = [o.mine || this.profile.name, foe]; const s = new Session(id, { ...o, sport: this.sport, seed, names, first: M.kind === 'match' ? seed & 1 : 0, hands: Array.from({ length: n }, (_, i) => (i ? 1 : S.hand)), assist: Array.from({ length: n }, (_, i) => (i ? 0 : S.assist)), foot: Array.from({ length: n }, (_, i) => (i ? 0 : S.foot)), drill: id === 'practice' ? this.drill : undefined, endless: id === 'practice' });
     const look = r?.look || o.look || (M.kind === 'coop' ? 'mate' : LOOKS[o.level] || 'captain'); const you = this.wear || 'you'; this.begin(s, n > 2 ? [you, look, 'mate', look === 'spin' ? 'ghost' : 'spin'] : [you, look]); if (M.kind === 'match') this.hud.banner(s.world.s.score.serve === 0 ? 'YOU SERVE FIRST' : `${foe.toUpperCase()} SERVES`, r ? r.line : 'Toss', 'good', 2200); this.resume();
   }
+  /** One game against a student of the campus: their name, their clothes, and as good as they are. */
+  versus(b) { this.state = 'menu'; this.view.people.keep([this.wear, b.wear]); this.play('quick', { foe: b.name, look: b.wear, strength: 0.2 + b.skill * 0.42, to: 11, games: 1 }); }
   again() { const [id, o] = this.lastPlay || ['practice', {}]; if (id === 'cup') return this.go('cup'); this.play(id, o); }
   setDrill(o) { Object.assign(this.session.drill, o); this.drill = { ...this.session.drill }; this.session.s.wait = Math.min(this.session.s.wait, 60 / this.session.drill.freq); }
   setTargets() { const Z = this.session.zones(), k = Z.map((z) => z.join()).join('|'); if (k === this.zk) return; this.zk = k; this.Z = Z; this.view.ball.targets(Z.map((z) => [z[2], z[3], z[4], z[5], z[6]])); }

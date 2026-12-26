@@ -50,7 +50,7 @@ export class Game {
     if (this.dead) return; this.listen(window, 'resize', () => this.stage.resize()); this.listen(window, 'keyup', (e) => { if (e.code === this.input.bind('scoreboard')) this.board(false); });
     if (isTouch()) this.touch = new Touch(this); else { this.onTouch = (e) => { if (e.pointerType === 'touch' && !this.touch && !this.dead) this.touch = new Touch(this); }; this.listen(window, 'pointerdown', this.onTouch); }
     this.backdrop(); this.plaque(); await this.rehearse(at); if (this.dead) return; load.remove(); this.load = null;
-    if (this.o.room) this.joinRoom(this.o.room); else if (this.o.lobby) this.show('lobby'); else this.show('menu');
+    if (this.o.room) this.joinRoom(this.o.room); else if (this.o.lobby) this.show('lobby'); else if (this.o.bot) this.versus(this.o.bot); else this.show('menu');
     this.last = performance.now(); this.loop = this.loop.bind(this); this.raf = requestAnimationFrame(this.loop);
   }
   /** Stands both kinds of player and the first-person arms in the hall behind the loading screen and draws them, so a match starts without a pause. */
@@ -137,9 +137,11 @@ export class Game {
   startSolo(id, p = {}) {
     const S = this.setup, o = { ...S, player: this.player(), rival: p.rival || S.rival, ...(p.opts || {}), seed: (Math.random() * 1e9) | 0, drill: p.drill, ...(id === 'training' ? this.train : {}) }; if (id === 'king' && !p.rival) o.rival = this.nextRival(); if (id === 'king' || id === 'midnight') { o.target = p.opts?.target || 11; }
     this.last$ = [id, { ...p, rival: o.rival }]; this.keepAI(); this.resetMatch(); this.online = this.local = false; if (id === 'midnight') this.setTime('night'); else this.setTime(p.opts?.time);
-    this.world = new World({ preset: S.preset, assist: ASSISTS[S.assist] ?? 0.6, seed: o.seed }); this.mode = createMode(id, this.world, o); this.modeId = id; this.opts = o; this.me = 0; this.bots = new Map(); this.mode.start(); this.dress(); this.syncBots(); this.enter();
+    this.world = new World({ preset: S.preset, assist: ASSISTS[S.assist] ?? 0.6, seed: o.seed }); this.mode = createMode(id, this.world, o); this.modeId = id; this.opts = o; this.me = 0; this.bots = new Map(); this.mode.start(); if (o.bot) { const p = this.world.player(1); if (p) { p.name = o.bot.name; p.look = o.bot.wear; } } this.dress(); this.syncBots(); this.enter();
     if (id === 'free' && NIGHT.has(this.stage.time)) this.legendAt = this.world.s.tick + 60 * 14;
   }
+  /** First to seven against a student of the campus: their name and clothes, and one of the middling ways to play. */
+  versus(b) { this.keepLooks([b.wear]); this.startSolo('onevone', { rival: ['shooter', 'professor', 'wall'][Math.min(2, Math.floor(b.skill * 3))], opts: { target: 7, bot: b } }); }
   startLocal(id) { this.last$ = ['local', id]; this.keepAI(); this.resetMatch(); this.setTime(); this.online = false; this.local = true; const o = { ...this.setup, local: true, seed: (Math.random() * 1e9) | 0, players: [{ id: 0, name: this.profile.name, look: this.look$ }, { id: 1, name: 'Player 2', look: 'captain' }] }; this.world = new World({ preset: this.setup.preset, assist: ASSISTS[this.setup.assist] ?? 0.6, seed: o.seed }); this.mode = createMode(id, this.world, o); this.modeId = id; this.opts = o; this.mode.start(); this.me = this.mode.turn ?? 0; this.bots = new Map(); this.dress(); this.enter(); }
   nextRival() { return LADDER.find((r) => !this.profile.d.king.includes(r)) || 'legend'; }
   dress() { const ids = this.local ? [0, 1] : [0]; for (const i of ids) { const p = this.world.player(i); if (!p) continue; p.winK = this.set.largeWindow ? 1.4 : 1; p.assist = ASSISTS[this.set.assist] ?? 0.6; } }

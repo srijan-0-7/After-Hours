@@ -74,10 +74,11 @@ button:disabled{opacity:.5;cursor:default}
 #bar span{position:absolute;left:3px;top:0;font:600 10px var(--mono);text-shadow:0 1px 2px #000}
 
 /* prompts: what you can do right here */
-:is(#playPrompt,#kpPrompt,#duelPrompt){position:fixed;left:50%;bottom:84px;transform:translateX(-50%);z-index:5;display:none;align-items:center;gap:11px;min-height:48px;padding:8px 18px 8px 12px;background:var(--w1);border:1px solid var(--am);border-radius:4px;box-shadow:var(--shade);color:var(--tx);font:600 16px var(--body);white-space:nowrap}
-:is(#playPrompt,#kpPrompt,#duelPrompt):hover{background:var(--w3)}
-:is(#playPrompt,#kpPrompt,#duelPrompt) kbd{font-size:14px;padding:6px 8px;background:var(--am);border-color:var(--am);color:var(--dk)}
-#playPrompt.show,#kpPrompt:not([hidden]),#duelPrompt:not([hidden]){display:flex}
+:is(#playPrompt,#kpPrompt,#duelPrompt,#lifePrompt){position:fixed;left:50%;bottom:84px;transform:translateX(-50%);z-index:5;display:none;align-items:center;gap:11px;min-height:48px;padding:8px 18px 8px 12px;background:var(--w1);border:1px solid var(--am);border-radius:4px;box-shadow:var(--shade);color:var(--tx);font:600 16px var(--body);white-space:nowrap}
+:is(#playPrompt,#kpPrompt,#duelPrompt,#lifePrompt):hover{background:var(--w3)}
+:is(#playPrompt,#kpPrompt,#duelPrompt,#lifePrompt) kbd{font-size:14px;padding:6px 8px;background:var(--am);border-color:var(--am);color:var(--dk)}
+#playPrompt.show,#kpPrompt:not([hidden]),#duelPrompt:not([hidden]),#lifePrompt:not([hidden]){display:flex}
+body.lifeUp :is(#playPrompt,#kpPrompt,#duelPrompt){display:none!important}
 #kpPrompt:not([hidden])~#duelPrompt{bottom:142px}
 #snowHud{position:fixed;left:14px;bottom:14px;z-index:5;display:flex;align-items:center;gap:10px;height:42px;padding:0 13px;font:500 14px var(--body)}
 #snowHud span{display:flex;align-items:center;gap:9px}#snowHud em{font:600 13px var(--body);color:var(--am)}#snowHud em:empty{display:none}#toast{position:fixed;left:50%;top:72px;transform:translate(-50%,-6px);z-index:13;padding:11px 16px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;max-width:min(440px,calc(100vw - 28px));text-align:center}
@@ -188,7 +189,7 @@ body.chatting #ccLog{background:var(--w1);border:1px solid var(--edge);border-ra
 .touch :is(#gLeave,#tourStop){right:calc(var(--sr) + 10px);top:calc(var(--st) + 10px);min-height:44px}.touch :is(#places){right:calc(var(--sr) + 10px);top:calc(var(--st) + 10px)}
 .touch .shut{width:44px;height:44px}.touch :is(.shut:before,.shut:after){left:13px;right:13px;top:20px}
 .touch :is(input,select,textarea){font-size:16px!important}
-.touch :is(#playPrompt,#kpPrompt,#duelPrompt){padding:6px 16px;min-height:44px;bottom:calc(var(--sb) + 14px);font-size:15px;max-width:calc(100vw - 2*var(--side));white-space:normal;text-align:left}
+.touch :is(#playPrompt,#kpPrompt,#duelPrompt,#lifePrompt){padding:6px 16px;min-height:44px;bottom:calc(var(--sb) + 14px);font-size:15px;max-width:calc(100vw - 2*var(--side));white-space:normal;text-align:left}
 .touch #snowHud{left:50%;bottom:auto;top:var(--row);transform:translateX(-50%);height:34px}.touch #snowHud>span,.touch #snowHud:has(em:empty){display:none}
 .touch :is(#toast){top:var(--row)}.touch :is(#ticker){bottom:calc(var(--sb) + 72px);max-width:min(460px,calc(100vw - 2*var(--side)))}
 .touch #cc{left:calc(var(--sl) + 10px);bottom:auto;top:var(--row);width:min(360px,46vw)}.touch #ccLog{max-height:24vh}.touch.chatting #cc{z-index:6;width:min(480px,84vw)}.touch #ccBar{margin-top:0}
@@ -216,7 +217,7 @@ body.sv #hud{top:auto;left:14px;bottom:14px;height:34px;padding:0 11px;opacity:.
 .touch #menu{max-height:calc(100dvh - var(--st) - var(--sb) - 20px)}.touch #menu h2{position:sticky;top:0;z-index:1;background:var(--w1)}.touch #menuBtn{z-index:2}
 @media(orientation:landscape) and (max-height:480px){.touch #mapbox.show{display:grid;grid-template-columns:calc((100dvh - 40px)*.935) 150px;gap:14px;width:auto;padding:14px;max-height:none}
  .touch #mapbox .top{grid-column:2;grid-row:1;display:block;margin:0}.touch #mapbox h2{padding:12px 44px 12px 0}.touch #mapbox .shut{position:absolute;right:8px;top:8px}.touch #mapwrap{grid-column:1;grid-row:1}}
-@media(orientation:portrait) and (max-width:700px){.touch :is(#playPrompt,#kpPrompt,#duelPrompt),.touch #gHelp{bottom:calc(var(--sb) + var(--pu)*42);max-width:calc(100vw - 24px)}}
+@media(orientation:portrait) and (max-width:700px){.touch :is(#playPrompt,#kpPrompt,#duelPrompt,#lifePrompt),.touch #gHelp{bottom:calc(var(--sb) + var(--pu)*42);max-width:calc(100vw - 24px)}}
 .svMine{display:contents}
 /* fingers: the bar with 40 px slots, plain texts out of the thumbs' way, and bags with the inventory beside the work */
 .touch.sv{--s:clamp(40px,5.2vw,50px)}.touch.sv #svHud{z-index:5}.touch.sv #hud{top:calc(var(--st) + 10px);bottom:auto;left:calc(var(--sl) + 10px);height:var(--tr);opacity:1}

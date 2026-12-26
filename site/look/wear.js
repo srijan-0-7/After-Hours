@@ -40,6 +40,13 @@
   const roll = (n) => Math.floor(Math.random() * n);
   function random() { const o = { ...DEFAULT, body: roll(2), skin: roll(SKINS.length), hairc: roll(4), glasses: Math.random() < 0.3 ? 1 + roll(2) : 0, n1: roll(10), n2: roll(10), ...SETS[roll(6)].o }; o.style = o.body ? 5 + roll(5) : roll(5); o.beard = o.body ? 0 : Math.random() < 0.4 ? 1 + roll(3) : 0; if (![1, 6].includes(o.top)) o.topc = roll(CLOTH.length); return o; }
 
+  /** Everyday clothes for a student of the campus, from a seeded r(). */
+  function dressUp(r, woman) {
+    const n = (k) => Math.floor(r() * k), id = (l, k) => idx(l, k), o = { ...DEFAULT, body: woman ? 1 : 0, skin: 1 + n(5), hairc: n(3), glasses: r() < 0.3 ? 1 + n(2) : 0, beard: !woman && r() < 0.35 ? 1 + n(3) : 0, style: woman ? 5 + n(5) : n(5), n1: n(10), n2: n(10) };
+    o.top = id(TOPS, ['jersey', 'tee', 'shirt', 'sweater', 'sweatshirt', 'hoodie', 'varsity', 'denim', 'kurta', 'fairisle', 'reindeer'][n(11)]); o.topc = n(CLOTH.length); o.trim = n(CLOTH.length); o.bottom = id(BOTTOMS, ['track', 'jeans', 'jeans', 'cargo'][n(4)]); o.botc = [1, 2, 10, 14, 7][n(5)]; o.shoe = [0, 1, 14, 3, 10][n(5)];
+    if (r() < 0.24) { o.hat = id(HATS, ['cap', 'beanie', 'santa'][n(3)]); o.hatc = n(CLOTH.length); } return o;
+  }
+
   /* ---------- colours ---------- */
   const rgb = (h) => { const n = parseInt(h.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; }, hex = (c) => '#' + c.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
   const shade = (h, k) => hex(rgb(h).map((v) => v * k)), mix = (a, b, t) => { const p = rgb(a), q = rgb(b); return hex(p.map((v, i) => v + (q[i] - v) * t)); };
@@ -183,5 +190,5 @@
     U.free = () => { g.traverse((o) => o.geometry && o.geometry.dispose()); if (!--e.n) { e.t.dispose(); e.m.dispose(); pics.delete(R.code); } }; return g;
   }
 
-  globalThis.NitaWear = { SKINS, HAIRS, CLOTH, CLOTH_NAMES, TOPS, BOTTOMS, HATS, STYLES, GLASSES, BEARDS, BODIES, SETS, FIELDS, DEFAULT, encode, decode, random, look, paint, gear, face, figure, shade, mix, valid: (s) => typeof s === 'string' && /^[0-9a-z]{16}$/.test(s), mine: () => { try { const s = localStorage.getItem('campus-wear'); return /^[0-9a-z]{16}$/.test(s || '') ? s : encode(DEFAULT); } catch { return encode(DEFAULT); } } };
+  globalThis.NitaWear = { SKINS, HAIRS, CLOTH, CLOTH_NAMES, TOPS, BOTTOMS, HATS, STYLES, GLASSES, BEARDS, BODIES, SETS, FIELDS, DEFAULT, encode, decode, random, dressUp, look, paint, gear, face, figure, shade, mix, valid: (s) => typeof s === 'string' && /^[0-9a-z]{16}$/.test(s), mine: () => { try { const s = localStorage.getItem('campus-wear'); return /^[0-9a-z]{16}$/.test(s || '') ? s : encode(DEFAULT); } catch { return encode(DEFAULT); } } };
 })();

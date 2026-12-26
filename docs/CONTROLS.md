@@ -12,7 +12,7 @@ Sports keys can be changed in each game's Settings. On phones and tablets, on-sc
 | `Shift` | Come down while flying | `N` | Day, sunset, night |
 | `Ctrl` | Hurry up | `X` | Snow and Christmas lights |
 | `F` | Walk or fly | `V` | Evening tour |
-| `E` | Play what you are standing at | `H` | Photo mode |
+| `E` | Play what you are standing at, challenge a student, pet an animal, open a gift | `H` | Photo mode |
 | `T` | Throw a snowball | `L` | Copy a link to where you stand |
 | `Y` | Tree of NITA | `Esc` | Menu |
 | `1`–`9` | Pick a block | Left / right click | Break / place a block |

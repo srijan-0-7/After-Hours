@@ -36,6 +36,12 @@
 
 In Dusk Duel the server sends the same ordered pair of inputs to both players 30 times a second, and both browsers compute the same fight.
 
+## Campus life
+
+`site/look/roster.js` works out who lives where from `world.json`: bots, cats and dogs. The game and the admin page both read it.
+`site/look/campus-life.js` moves them, and Santa's sleigh, in each browser. Everything follows from the clock, so all players see the same walks and the
+same flight and the server sends nothing for it. A browser that plays against a bot adds the bot's name (`vs`) to its report of time played.
+
 ## Rules that keep it working
 
 1. Files under a sport's `sim`, `physics`, `rules` and `modes` must stay deterministic: no DOM, no clock, no `Math.random`.

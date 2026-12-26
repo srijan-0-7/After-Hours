@@ -66,7 +66,7 @@ body:has(#intro.show) :is(#tools,#hud,#cross,#bar,#playPrompt),body:has(dialog[o
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 #quick[hidden]{display:none}
 #kp[hidden],#kp [hidden],#kpPrompt[hidden],body.clean #kpPrompt{display:none!important}
-body.treeOpen :is(#tools,#hud,#bar,#cross,#playPrompt,#kpPrompt){display:none!important}
+body.treeOpen :is(#tools,#hud,#bar,#cross,#playPrompt,#kpPrompt,#lifePrompt){display:none!important}
 #kpTime,#kp p,#kpCount,#kp label{color:#b8cbc8;font-size:13px;line-height:1.45}
 
 /* ---- home screen (block style) ---- */
@@ -86,7 +86,7 @@ body.chatting #ccLog{overflow-y:auto;background:#05080fa6;border-radius:8px;padd
 body.chatting #ccLog div.old{opacity:1}
 body.chatting #ccBar{display:flex}
 body.sv #cc{bottom:276px}
-body.hooping :is(#hud,#tools,#bar,#cross,#cc,#playPrompt,#duelPrompt,#kpPrompt,#terrain,#ticker,#snowHud,#snowSplat,#tourStop,#vig,#homeShot),body.hooping>.panel{display:none!important}
+body.hooping :is(#hud,#tools,#bar,#cross,#cc,#playPrompt,#duelPrompt,#kpPrompt,#lifePrompt,#terrain,#ticker,#snowHud,#snowSplat,#tourStop,#vig,#homeShot),body.hooping>.panel{display:none!important}
 body.clean #cc,body.touring #cc,body.gaming #cc{display:none}
 /* ---------- survival / creative layer (src/survival/sv.css) ---------- */
 #intro #launch #svNew{height:calc(var(--u)*1.84);font-size:calc(var(--u)*.92);color:#ffd0c8}
@@ -335,7 +335,7 @@ setTimeout(()=>{if(document.body.classList.contains('booting'))document.getEleme
 <div class="brand"><span class="slash">///</span><b>NIT AGARTALA</b><i></i><span>WINTER SERIES</span></div>
 <h1><canvas id="logo" aria-hidden="true"></canvas><span class="sr">AFTER HOURS</span></h1>
 <p id="tag"></p>
-<div id="launch"><button id="go" disabled>Preparing campus</button><button id="socialStart" disabled>Friends & rooms</button><button id="svSurvival" class="svMode" disabled>Survival</button><button id="svCreative" class="svMode" disabled>Creative</button><button id="svNew" hidden>New world</button><button id="go2" hidden>Sunset tour</button></div>
+<div id="launch"><button id="go" disabled>Preparing campus</button><button id="playNow" disabled>Play a game</button><button id="socialStart" disabled>Friends & rooms</button><button id="svSurvival" class="svMode" disabled>Survival</button><button id="svCreative" class="svMode" disabled>Creative</button><button id="svNew" hidden>New world</button><button id="go2" hidden>Sunset tour</button></div>
 <div class="row" id="quick" hidden><button id="quickPlay">Sports</button><button id="quickMap">Map</button><button id="quickPlaces">Places</button><button id="quickWho">Character</button><button id="kpGo" hidden>Tree of NITA</button></div><div id="track"><div></div></div><span id="status" role="status"></span>
 <details id="guide"><summary>Controls & credits</summary>
 <div id="keys">
@@ -343,7 +343,7 @@ setTimeout(()=>{if(document.body.classList.contains('booting'))document.getEleme
     <kbd>Space</kbd><span>Jump, or rise while flying. Shift comes back down.</span>
     <kbd>Ctrl</kbd><span>Hurry up</span>
     <kbd>F</kbd><span>Walk or fly</span>
-    <kbd>E</kbd><span>Play whatever you are standing at</span>
+    <kbd>E</kbd><span>Play whatever you are standing at, challenge a student, pet a cat or dog, open a gift</span>
     <kbd>T</kbd><span>Throw a snowball</span>
     <kbd>Click</kbd><span>Left breaks a block, right places one. Pick a block with 1 to 9.</span>
     <kbd>G P M</kbd><span>Games, places, map</span>
@@ -352,7 +352,7 @@ setTimeout(()=>{if(document.body.classList.contains('booting'))document.getEleme
     <kbd>V H L</kbd><span>Evening tour, take a photo, copy a link to where you stand</span>
     <kbd>Esc</kbd><span>Open the menu</span>
   </div>
-  <div id="credit">Made by Ujan Dey, with Srijan Samanta and Piyush Raj. The campus world was built in Minecraft by Pragyaan Gaur: <a href="https://github.com/pragyaangaur/NIT-Agartala-Minecraft">pragyaangaur/NIT-Agartala-Minecraft</a> (MIT). Map data © OpenStreetMap contributors, footprints from Microsoft Global ML Building Footprints (ODbL). Pixelify Sans, Silkscreen, Instrument Sans and Fira Code by their project authors (SIL OFL 1.1). Not affiliated with Mojang, Microsoft or NIT Agartala.</div>
+  <div id="credit">Students with a name over their head who are not in the People count are played by the computer, and their names are made up. Made by Ujan Dey, with Srijan Samanta and Piyush Raj. The campus world was built in Minecraft by Pragyaan Gaur: <a href="https://github.com/pragyaangaur/NIT-Agartala-Minecraft">pragyaangaur/NIT-Agartala-Minecraft</a> (MIT). Map data © OpenStreetMap contributors, footprints from Microsoft Global ML Building Footprints (ODbL). Pixelify Sans, Silkscreen, Instrument Sans and Fira Code by their project authors (SIL OFL 1.1). Not affiliated with Mojang, Microsoft or NIT Agartala.</div>
 </details></div><dialog id="club" autofocus>
 <header class="top"><h2 id="roomTitle">Play with friends</h2><button id="dismiss" class="shut" aria-label="Close">Close</button></header>
 <section id="profile">
@@ -433,7 +433,7 @@ setTimeout(()=>{if(document.body.classList.contains('booting'))document.getEleme
 <div id="gHelp"></div>
 <div id="gMeter"><div id="gMeterZone"></div><div id="gMeterFill"></div></div>
 <button id="gLeave">Leave</button>
-<button id="playPrompt"></button>
+<button id="playPrompt"></button><button id="lifePrompt" hidden></button>
 <div id="gOver" class="panel"><h2 id="gOverT"></h2><p id="gOverP"></p><div><button id="gAgain">Play again</button><button id="gOut">Leave</button></div></div>
 <div id="games" class="panel"><div class="top"><h2>Games</h2><button class="shut" aria-label="Close">Close</button></div><div id="gList"></div></div>
 <div id="fade"></div><div id="cap"><b></b><span></span></div><div id="toast"></div><button id="tourStop">End tour</button>
@@ -451,7 +451,7 @@ setTimeout(()=>{if(document.body.classList.contains('booting'))document.getEleme
 <link rel="icon" href="data:,">
 <!--duel-->
 <script src="three.js?v=2"></script>
-<script>if(!window.THREE)document.write('<script src="three.js?retry=1"><\/script>')</script><script src="look/wear.js"></script><script src="look/who.js"></script><script src="look/look.js"></script><script src="look/life.js"></script><script src="look/wild.js"></script>
+<script>if(!window.THREE)document.write('<script src="three.js?retry=1"><\/script>')</script><script src="look/wear.js"></script><script src="look/who.js"></script><script src="look/look.js"></script><script src="look/life.js"></script><script src="look/roster.js"></script><script src="look/campus-life.js"></script><script src="look/wild.js"></script>
 <script>
 {
 // ---------- mesher, shared by the worker and the main-thread fallback ----------
@@ -941,39 +941,6 @@ const glowTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64
   g.addColorStop(0,'rgba(255,225,160,1)');g.addColorStop(.2,'rgba(255,195,115,.6)');g.addColorStop(1,'rgba(255,150,70,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
 const glowMat=new THREE.PointsMaterial({map:glowTex,size:3.4,sizeAttenuation:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0});
 
-// people: the world's armour-stand students, drawn as blocky figures
-const peopleMat=new THREE.ShaderMaterial({uniforms:U,extensions:{derivatives:true},
-  vertexShader:`attribute float part;attribute vec3 iShirt,iPants,iShoe,iSkin;varying vec3 vcol,vw;varying float vd;
-void main(){vcol=part<.5?iSkin:part<1.5?vec3(.1,.08,.07):part<2.5?iShirt:part<3.5?iPants:part<4.5?iShoe:vec3(.06);
-vec4 wp=modelMatrix*instanceMatrix*vec4(position,1.);vw=wp.xyz;vec4 mv=viewMatrix*wp;vd=length(mv.xyz);gl_Position=projectionMatrix*mv;}`,
-  fragmentShader:`uniform vec3 fogc,light,sunDir,sunCol,ambCol;uniform float fogn,fogf;varying vec3 vcol,vw;varying float vd;
-void main(){vec3 n=normalize(cross(dFdx(vw),dFdy(vw)));vec3 c=vcol*mix(ambCol,sunCol,max(dot(n,sunDir),0.))*light*(.82+.18*n.y);
-gl_FragColor=vec4(mix(c,fogc,smoothstep(fogn,fogf,vd)),1.);}`});
-function figure(sit){
-  const B=[[-4,24,-4,4,32,4,0],[-4.3,29.5,-4.3,4.3,32.4,4.3,1],[-4.3,24,-4.3,4.3,32.4,-3.2,1],[-3,27,4,-1,28,4.25,5],[1,27,4,3,28,4.25,5],
-    [-4,12,-2,4,24,2,2],[-8,12,-2,-4,24,2,2],[4,12,-2,8,24,2,2],[-8,12,-2,-4,13.5,2,0],[4,12,-2,8,13.5,2,0]];
-  if(sit)B.push([-4,8,-2,0,12,8,3],[0,8,-2,4,12,8,3],[-4,0,6,0,8,10,3],[0,0,6,4,8,10,3],[-4,0,6,0,2,10.3,4],[0,0,6,4,2,10.3,4]);
-  else B.push([-4,2,-2,0,12,2,3],[0,2,-2,4,12,2,3],[-4,0,-2.1,0,2,2.6,4],[0,0,-2.1,4,2,2.6,4]);
-  const P=[],A=[],I=[];
-  for(const b of B){const[x0,y0,z0,x1,y1,z1,pt]=b.map((v,i)=>i<6?v/16:v);
-    const F=[[[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]],[[x1,y0,z0],[x0,y0,z0],[x0,y1,z0],[x1,y1,z0]],[[x0,y1,z1],[x1,y1,z1],[x1,y1,z0],[x0,y1,z0]],
-      [[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1]],[[x1,y0,z1],[x1,y0,z0],[x1,y1,z0],[x1,y1,z1]],[[x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0]]];
-    for(const f of F){const k=P.length/3;for(const p of f){P.push(...p);A.push(pt)}I.push(k,k+1,k+2,k,k+2,k+3)}}
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('part',new THREE.Float32BufferAttribute(A,1));g.setIndex(I);return g;
-}
-function buildPeople(list){
-  const SK=[[.78,.53,.38],[.67,.44,.3],[.55,.35,.23],[.86,.66,.5]],rgbOf=(v,d)=>v==null?d:[(v>>16&255)/255,(v>>8&255)/255,(v&255)/255];
-  for(const sit of[0,1]){
-    const L=list.filter(p=>p[7]===sit);if(!L.length)continue;
-    const g=figure(sit),m=new THREE.InstancedMesh(g,peopleMat,L.length),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),E=new THREE.Euler(),V=new THREE.Vector3(),S=new THREE.Vector3();
-    const cols={iShirt:[],iPants:[],iShoe:[],iSkin:[]};
-    L.forEach((p,i)=>{E.set(0,-p[3]*Math.PI/180,0);Q.setFromEuler(E);const sc=p[8]?.5:.94;S.set(sc,sc,sc);V.set(p[0],p[1],p[2]);M.compose(V,Q,S);m.setMatrixAt(i,M);
-      cols.iShirt.push(...rgbOf(p[4],[.92,.92,.9]));cols.iPants.push(...rgbOf(p[5],[.15,.18,.3]));cols.iShoe.push(...rgbOf(p[6],[.12,.1,.1]));cols.iSkin.push(...SK[(i*7+sit)%4])});
-    for(const k in cols)g.setAttribute(k,new THREE.InstancedBufferAttribute(new Float32Array(cols[k]),3));
-    m.frustumCulled=false;scene.add(m);
-  }
-}
-
 // signs: the world's text displays, drawn as lettering on the walls
 const signMats=[];
 async function buildSigns(list){
@@ -1190,11 +1157,11 @@ function update(dt){
     if(!ready||!terrainReady())return;
     if(hits(p)){p.y+=0.5;v.set(0,0,0);return}
     const water=inCell(id=>SH[id]===18),ladder=inCell(id=>CLIMB[id]);
-    const sp=(sprint?7.5:4.3)*(water?0.5:1);
+    const lift=performance.now(),sp=(sprint?7.5:4.3)*(water?0.5:1)*(boost.fast>lift?1.7:1);
     v.x+=(mx*sp-v.x)*Math.min(1,dt*(player.ground?12:3));v.z+=(mz*sp-v.z)*Math.min(1,dt*(player.ground?12:3));
     if(ladder){v.y=(keys.Space||tUp||fw>0.3)?3:(keys.ShiftLeft||tDown)?-3:Math.max(v.y-20*dt,-1.5)}
     else if(water){v.y+=((keys.Space||tUp)?4:-2-v.y)*dt*3}
-    else{v.y-=28*dt;if(v.y<-50)v.y=-50;if((keys.Space||tUp)&&player.ground){v.y=8.6}}
+    else{v.y-=28*dt;if(v.y<-50)v.y=-50;if((keys.Space||tUp)&&player.ground){v.y=boost.high>lift?15:8.6}}
     const old={x:p.x,z:p.z},hit=moveAxis(p,'x',v.x*dt)|moveAxis(p,'z',v.z*dt);
     if(hit&&player.ground){ // step up slabs and kerbs
       const q=p.clone();q.x=old.x;q.z=old.z;q.y+=0.6;
@@ -1261,6 +1228,7 @@ addEventListener('keydown',e=>{
   else if(e.code==='KeyV')startTour();
   else if(e.code==='KeyL')shareSpot();
   else if(e.code==='KeyH')photo();
+  else if(e.code==='KeyE'&&!e.repeat&&!$('lifePrompt').hidden)LIFEFORM.use();
   else if(e.code==='KeyE'&&duelNear&&!e.repeat&&!panelOpen())duel.open(true,duelNear);
   else if(e.code==='KeyE'&&nearV&&!e.repeat)openStart(nearV);
   else if(e.code==='KeyG')toggleGames();
@@ -1290,7 +1258,7 @@ function lockMouse(){if(isTouch||hooping())return;try{const r=canvas.requestPoin
 // ---------- fingers: the pad of look/pad.js while exploring. Survival and the games on campus have their own ----------
 const onStick=s=>{joy.x=s.x;joy.y=s.y;joy.run=s.run},onLook={move:(x,y)=>{const k=2.1*390/Math.max(320,Math.min(510,innerHeight));look(x*k,y*k*.82)},tap:(x,y)=>{if(!SV.on)kp.tap(x,y)}};
 const TOPS=pause=>[pause,{id:'chat',icon:'chat',label:'Chat',at:'right',down:()=>campusChat.show()}];
-const PROMPTS=['duelPrompt','kpPrompt','playPrompt'],promptUp=()=>PROMPTS.map($).find(b=>b&&!b.hidden&&(b.id!=='playPrompt'||b.classList.contains('show')));
+const PROMPTS=['lifePrompt','duelPrompt','kpPrompt','playPrompt'],promptUp=()=>PROMPTS.map($).find(b=>b&&!b.hidden&&(b.id!=='playPrompt'||b.classList.contains('show')));
 let walkPad=null,upright=false;
 function padFrame(){const c=document.body.classList;
   NitaPad.play(started&&!c.contains('treeOpen')&&!c.contains('chatting')&&!$('intro').classList.contains('show')&&!club.open&&!picker.open);
@@ -1302,7 +1270,7 @@ function padFrame(){const c=document.body.classList;
     top:TOPS({id:'menu',icon:'menu',label:'Menu',at:'right',down:()=>menu(true)}),
     layouts:{walk:{jump:'big',snow:'a0',use:'a1',fly:'a2'},fly:{jump:'big',down:'a0',use:'a1',fly:'a2',snow:'b0'}}});
   walkPad.show().layout(player.fly?'fly':'walk');const b=promptUp(),w=b?b.textContent.replace(/^[EY](?=[A-Z])/,'').split(' ')[0]:'';
-  walkPad.set('use',{hidden:!b,on:true,label:w,icon:{Play:'play',Read:'list',Talk:'talk'}[w]||'use'}).set('jump',{label:player.fly?'Up':'Jump',icon:player.fly?'up':'jump'}).set('fly',{label:player.fly?'Walk':'Fly',icon:player.fly?'walk':'fly'})}
+  walkPad.set('use',{hidden:!b,on:true,label:w==='Challenge'?'Play':w,icon:{Play:'play',Challenge:'play',Read:'list',Talk:'talk'}[w]||'use'}).set('jump',{label:player.fly?'Up':'Jump',icon:player.fly?'up':'jump'}).set('fly',{label:player.fly?'Walk':'Fly',icon:player.fly?'walk':'fly'})}
 // the games on campus: the buttons a game asks for, the first one large
 let gamePad=null;
 const GAME_ICON={Shoot:'ball',Press:'up',Hit:'drive',Drop:'netdrop',Push:'push',Left:'left',Right:'right'};
@@ -1523,6 +1491,8 @@ function finish(win,title,sub){const G=game;if(!G||G.state==='over')return;G.sta
   $('gOverT').textContent=title;$('gOverP').textContent=sub||(win?(G.lv<2?'Fancy a harder one?':'That was the hardest level.'):'Close one. Go again?');$('gOver').classList.add('show');sfx(win?'win':'lose');
   try{const k='nita-best-'+G.v.k,s=localStorage.getItem(k),best=s==null?null:+s;if(G.best!=null&&(best==null||G.best>best)){localStorage.setItem(k,G.best);$('gOverP').textContent+=' New personal best.'}}catch(e){}}
 const GAMES={};
+let rival=null;   // the student on the other side of the next game on campus
+const boost={fast:0,high:0};   // until when a gift from the sleigh lasts
 function openStart(v){
  if(v.k==='gym')return train(v);if(v.k==='hoops')return openHoops();if(v.k==='cricket')return openCricket();if(v.k==='legend')return openCricket({story:true});if(v.k==='bad'||v.k==='tt')return openArena(v.k);
  closePanels();$('playPrompt').classList.remove('show');choose(v.k,v)
@@ -1534,7 +1504,7 @@ function startGame(v,lv){sel.visible=false;
   if(game)endGame(true);
   try{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){}
   if(document.activeElement)document.activeElement.blur();
-  const D=GAMES[v.k];const G=D.make(v,lv);G.v=v;G.lv=lv;G.def=D;G.t=G.t||0;G.state=G.state||'play';game=G;
+  const D=GAMES[v.k];const G=D.make(v,lv);G.foe=rival;rival=null;G.v=v;G.lv=lv;G.def=D;G.t=G.t||0;G.state=G.state||'play';game=G;
   setButtons(G.btns||D.btns);$('gHelp').textContent=isTouch?D.touch:D.keys;
   $('gOver').classList.remove('show');$('playPrompt').classList.remove('show');
   document.body.classList.add('gaming','clean');player.p.set(v.cx,v.y+5,v.cz);started=true;showIntro(false);closePanels();if(locked)document.exitPointerLock();
@@ -1561,7 +1531,7 @@ function checkVenue(){if(current)return;let best=null;const p=player.p;
   best=best||midnight.near(p)||(gym&&!SV.on?gym.near(p):null);nearV=best;const b=$('playPrompt'),show=!!best&&!panelOpen()&&!tour;b.classList.toggle('show',show);
   if(show){const t=best.k==='legend'?'Talk to the bowler':best.k==='gym'?best.verb:'Play '+GAMES[best.k].verb;if(b.dataset.t!==t){b.dataset.t=t;b.innerHTML='<kbd>E</kbd>'+t}}}
 $('playPrompt').addEventListener('click',e=>{if(nearV)openStart(nearV);e.currentTarget.blur()});
-$('gAgain').addEventListener('click',()=>{if(game&&!current)startGame(game.v,game.lv)});
+$('gAgain').addEventListener('click',()=>{if(game&&!current){rival=game.foe||null;startGame(game.v,game.lv)}});
 $('gOut').addEventListener('click',()=>endGame());
 $('gLeave').addEventListener('click',e=>{endGame();e.currentTarget.blur()});
 canvas.addEventListener('pointermove',e=>{if(game&&game.aim)game.aim(...ndc(e.clientX,e.clientY),false)});
@@ -1745,14 +1715,14 @@ const ARENAS={
     extra:async()=>{const v=VENUES.find(q=>q.k==='cricket');for(let x=v.cx-130;x<=v.cx+130;x+=130)for(let z=v.cz-130;z<=v.cz+130;z+=130){const k=tileKey(x,z);if(k)await loadTile(k)}
       return{campus:{faceRows,faceShader,get:getB,palette:PAL,atlas:atlasData,origin:[v.cx,v.y,v.cz],y0:Y0,h:H}}}}};
 const openHoops=o=>openArena('hoops',o),openCricket=o=>openArena('cricket',o);
-let arenaNow='';
-async function openArena(kind,{room=null,lobby=false,story=false}={}){const A=ARENAS[kind];
-  if(hooping()||game||current||SV.on||duel?.active)return;hoopsBusy=true;arenaNow=kind;
+let arenaNow='',arenaFoe=null;
+async function openArena(kind,{room=null,lobby=false,story=false,bot=null}={}){const A=ARENAS[kind];
+  if(hooping()||game||current||SV.on||duel?.active)return;hoopsBusy=true;arenaNow=kind;arenaFoe=bot;
   const p=player,was={p:p.p.clone(),v:p.v.clone(),yaw:p.yaw,pitch:p.pitch,fly:p.fly,tod,festive,locked,ac:AC?.state};
   if(tour)endTour();if(picker.open)dismiss();club.close();kp.close();closePanels();nearV=null;$('playPrompt').classList.remove('show');sel.visible=false;
   for(const k in keys)keys[k]=false;walkPad?.hide();drag=null;document.activeElement?.blur();if(locked)document.exitPointerLock();
   let closed=false;
-  const back=()=>{if(closed)return;closed=true;hoopsBusy=false;document.body.classList.remove('hooping');for(const k in keys)keys[k]=false;for(const e of['pointerdown','keydown'])removeEventListener(e,wakeAudio,true);
+  const back=()=>{if(closed)return;closed=true;hoopsBusy=false;arenaFoe=null;document.body.classList.remove('hooping');for(const k in keys)keys[k]=false;for(const e of['pointerdown','keydown'])removeEventListener(e,wakeAudio,true);
     p.p.copy(was.p);p.v.copy(was.v);p.yaw=was.yaw;p.pitch=was.pitch;if(p.fly!==was.fly){p.fly=was.fly;syncMenu()}
     if(tod!==was.tod){tod=was.tod;applyTime()}if(festive!==was.festive)setFestive(was.festive);
     if(AC&&was.ac!=='running')AC.suspend().catch(()=>{});else if(AC?.state==='suspended')AC.resume().catch(()=>{});
@@ -1764,7 +1734,7 @@ async function openArena(kind,{room=null,lobby=false,story=false}={}){const A=AR
     if(!A.api())await import(A.src+(A.tries?'?retry='+A.tries:''));
     if(!A.api())throw Error('The '+A.name.toLowerCase()+' files are incomplete.');
     document.body.classList.add('hooping');
-    await A.api().open({...await A.extra?.(),tod,night:tod===2,festive,audioCtx:AC,room,lobby,story,onClose:back,
+    await A.api().open({...await A.extra?.(),tod,night:tod===2,festive,audioCtx:AC,room,lobby,story,bot:bot&&{name:bot.name,wear:bot.wear,skill:bot.skill},onClose:back,
       profile:{name:$('nick').value.trim()||'Guest',department:$('department').value.trim(),hall:$('hall').value.trim(),wear:myWear()}});
     $('toast').classList.remove('on')
   }catch(e){console.error(e);A.tries++;try{A.api()?.close?.()}catch(_){}back();toast(A.name+' could not open. '+(/import|fetch|module/i.test(e?.message||'')?'Its files did not load.':esc(e?.message||''))+' Try again in a moment.',7000)}
@@ -1782,8 +1752,8 @@ const midnight=(()=>{const X=1037.65,Z=863.1,V={k:'legend',n:'',cx:X,cz:Z};let b
 // ---------- penalty shootout at the stadium ----------
 function makePens(v,lv){
   const O=[v.cx,v.y,v.cz],W=(x,y,z)=>[O[0]+x,O[1]+y,O[2]+z],GW=3.66,GH=2.44;
-  const shooter=mkFigure(myWear()),cpuKick=mkPlayer(0x2a6fd6,0xffffff,'none',{num:1,socks:0x2a6fd6});
-  const kCPU=mkPlayer(0x1f9e55,0x111111,'keeper',{gloves:0xf4f4f4}),kYou=mkFigure(myWear());
+  const foe=rival,shooter=mkFigure(myWear()),cpuKick=foe?mkFigure(foe.wear):mkPlayer(0x2a6fd6,0xffffff,'none',{num:1,socks:0x2a6fd6});
+  const kCPU=foe?mkFigure(foe.wear):mkPlayer(0x1f9e55,0x111111,'keeper',{gloves:0xf4f4f4}),kYou=mkFigure(myWear()),them=foe?foe.name.split(' ')[0]:'CPU';
   const bl=ball(.11,0xffffff,{seam:0x222222}),ret=new THREE.Mesh(new THREE.RingGeometry(.22,.3,32),new THREE.MeshBasicMaterial({color:0xffd34d,transparent:true,opacity:.9,depthWrite:false,side:THREE.DoubleSide}));
   ret.renderOrder=6;scene.add(ret);
   const G={O,you:[],cpu:[],round:0,phase:'aim',aimP:[0,1.2],holding:false,p:0,t0:0,k:{x:0,y:1.05,tx:0,ty:1.05,spd:0,dive:false},cam:null,ball:{p:[0,.11,11],from:null,to:null,T:0,u:0},
@@ -1793,7 +1763,7 @@ function makePens(v,lv){
     if(G.you.length<=5&&G.cpu.length<=5){const ra=5-G.you.length,rb=5-G.cpu.length;if(a>b+rb||b>a+ra)return true;if(G.you.length===5&&G.cpu.length===5)return a!==b;return false}
     return G.you.length===G.cpu.length&&a!==b};
   const dots=a=>a.map(x=>x?'●':'○').join('');
-  G.hud=()=>{const a=G.you.filter(x=>x).length,b=G.cpu.filter(x=>x).length;return[`You ${a}  :  ${b} CPU`,`${G.you.length<5||G.cpu.length<5?'Round '+(Math.min(G.round,4)+1)+' of 5':'Sudden death'},  ${G.phase.startsWith('c')||G.phase==='run'?'you are in goal':'your kick'}${G.you.length||G.cpu.length?'.  You '+(dots(G.you)||'–')+'  CPU '+(dots(G.cpu)||'–'):''}`]};
+  G.hud=()=>{const a=G.you.filter(x=>x).length,b=G.cpu.filter(x=>x).length;return[`You ${a}  :  ${b} ${them}`,`${G.you.length<5||G.cpu.length<5?'Round '+(Math.min(G.round,4)+1)+' of 5':'Sudden death'},  ${G.phase.startsWith('c')||G.phase==='run'?'you are in goal':'your kick'}${G.you.length||G.cpu.length?'.  You '+(dots(G.you)||'–')+'  '+them+' '+(dots(G.cpu)||'–'):''}`]};
   G.start=()=>{setAim();flash('Your kick',900)};
   function setAim(){G.phase='aim';G.ball.p=[0,.11,11];G.k={x:0,y:1.05,tx:0,ty:1.05,spd:0,dive:false};G.aimP=[(Math.random()-.5)*2,1.1];setButtons([['hit','Shoot']]);G.noTapHit=isTouch;G.dirty=true}
   function setKeep(){G.phase='run';G.runT=G.t;G.ball.p=[0,.11,11];G.k={x:0,y:1.05,tx:0,ty:1.05,spd:0,dive:false};setButtons([]);G.noTapHit=true;G.dirty=true;flash('You are in goal: tap where to dive',1300)}
@@ -2022,6 +1992,14 @@ function fairyPoints(pts,pal){const P=[],C=[],F=[];pts.forEach((p,i)=>{P.push(..
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('col',new THREE.Float32BufferAttribute(C,3));g.setAttribute('ph',new THREE.Float32BufferAttribute(F,1));
   const m=new THREE.Points(g,fairyMat);m.renderOrder=5;m.frustumCulled=!!LOOK;return m}
 // lights along roof edges and up some trunks, per chunk, found by the mesher
+let LIFEFORM=null;
+/** Two barks, or a meow and a purr. */
+function petVoice(kind){if(!AC||AC.state!=='running')return;const T=AC.currentTime,note=(w,at,dur,f,to,v,lp)=>{const o=AC.createOscillator(),g=AC.createGain(),q=AC.createBiquadFilter();o.type=w;o.frequency.setValueAtTime(f,T+at);o.frequency.linearRampToValueAtTime(f*1.25,T+at+dur*.3);o.frequency.exponentialRampToValueAtTime(to,T+at+dur);q.type='lowpass';q.frequency.value=lp;g.gain.setValueAtTime(.0001,T+at);g.gain.linearRampToValueAtTime(v,T+at+dur*.18);g.gain.exponentialRampToValueAtTime(.0001,T+at+dur);o.connect(q).connect(g).connect(AC.destination);o.start(T+at);o.stop(T+at+dur+.02);o.onended=()=>g.disconnect()},r=.9+Math.random()*.25;
+ if(kind==='dog'){note('sawtooth',0,.13,330*r,170,.17,1300);note('sawtooth',.21,.15,350*r,165,.17,1300)}else{note('triangle',0,.48,560*r,430,.13,2400);for(let i=0;i<16;i++)note('sawtooth',.6+i*.075,.06,52,46,.05,260)}}
+function lifeFrame(now,dt){if(!LIFEFORM)return;const b=$('lifePrompt');
+ try{LIFEFORM.frame(now,dt)}catch(e){console.error(e);LIFEFORM=null;b.hidden=true;return}
+ const t=LIFEFORM.target,show=!!t&&!panelOpen()&&(t.q.kind==='gift'||!duelNear&&!nearV);if(document.body.classList.contains('lifeUp')!==show)document.body.classList.toggle('lifeUp',show);if(b.hidden===show)b.hidden=!show;if(show&&b.dataset.t!==t.text){b.dataset.t=t.text;b.innerHTML='<kbd>E</kbd>'+esc(t.text)}}
+$('lifePrompt').addEventListener('click',e=>{LIFEFORM?.use();e.currentTarget.blur()});
 const LIFE=LOOK&&window.NitaLife?window.NitaLife({THREE,LOOK,U,scene,camera,MB,litMat,fairyPoints,sag,xmas,getB,solid:()=>SOLID,isFestive:()=>festive,lights:function*(){for(const c of chunks.values())if(c.l)yield c.l}}):null;
 function chunkLights(d){const P=d.x,n=P.length/3,C=new Float32Array(P.length),F=new Float32Array(n);for(let i=0;i<n;i++){const h=Math.abs(Math.sin(P[i*3]*12.9+P[i*3+1]*4.1+P[i*3+2]*78.2)*43758.5)%1,c=[[1,.62,.25],[1,.72,.36],[1,.80,.50],[1,.55,.22],[1,.30,.18]][(h*4.4)|0];C.set(c,i*3);F[i]=(h*7)%1}
   return{p:P,c:C,f:F}}
@@ -2220,23 +2198,68 @@ function multi(k,again){
  }));
  btn(actions,'Find someone to play',()=>online(()=>{
   sheet(title,'Looking for a player…');searching=true;post('queue',{k});
-  btn(actions,'Cancel',menu)
+  btn(actions,'Cancel',menu);if(BOT_GAMES.includes(k))stepIn(k,8000)
  }));
  btn(actions,'Invite a friend',()=>online(()=>{
   sheet(title);
   refreshList=()=>{
    actions.replaceChildren();
    const available=players.filter(p=>p.id!==myId&&!matches.some(m=>m.ids.includes(p.id)));
-   info.textContent=available.length?'Who do you want to play?':'Nobody else is free right now. Send a friend the link.';
+   info.textContent=available.length||BOT_GAMES.includes(k)&&LIFEFORM?'Who do you want to play?':'Nobody else is free right now. Send a friend the link.';
    for(const p of available)btn(actions,p.name,()=>{
     sheet(title,'Waiting for '+p.name+'…');searching=true;
     post('invite',{to:p.id,k});
     inviteTimer=setTimeout(()=>{menu();info.textContent='They did not answer in time.'},30000);btn(actions,'Cancel',menu)
    });
+   if(BOT_GAMES.includes(k)&&LIFEFORM)for(const b of around(4))btn(actions,b.name+', '+b.dept,()=>versus(k,b));
    btn(actions,'Copy the invite link',async()=>{await $('copyRoom').onclick();info.textContent=$('notice').textContent});back(menu)
   };refreshList()
  }));
  back(again)
+}
+// ---------- a game against one of the students of the campus (look/campus-life.js). Real players always come first ----------
+const BOT_GAMES=['hoops','cricket','bad','tt','pens'];
+let nearby=[];
+/** The same few names while a list is open, so a button does not change under the finger. */
+function around(n){if(nearby.length<n||performance.now()-around.at>45000){nearby=LIFEFORM.free(n);around.at=performance.now()}return nearby.slice(0,n)}
+around.at=0;
+function versus(k,b){
+ const L=VENUES.filter(q=>q.k===k),v=L[Math.floor(Math.random()*L.length)],ex=GAMES[k].exit||[0,0],title=gameTitle(k);
+ sheet(title,b.name+' is on the way.');btn(actions,'Cancel',dismiss);
+ inviteTimer=setTimeout(()=>{dismiss();if(hooping()||game||current||SV.on||duel?.active)return;
+  if(club.open)club.close();if(tour)endTour();if(player.fly)toggleFly();player.p.set(v.cx+ex[0],v.y+.05,v.cz+ex[1]);player.v.set(0,0,0);player.yaw=Math.atan2(ex[0],ex[1]);player.pitch=-.2;
+  started=true;showIntro(false);closePanels();if(k==='pens'){rival=b;startGame(v,b.skill>.6?2:1)}else openArena(k,{bot:b})},900+Math.random()*900)
+}
+/** Waits for a real player first. Leaving the queue takes a moment, and a match that was just made still counts. */
+function stepIn(k,ms){clearTimeout(inviteTimer);inviteTimer=setTimeout(()=>{if(!picker.open)return;const was=searching;cancelSearch();
+ inviteTimer=setTimeout(()=>{if(picker.open&&!current&&!matches.some(m=>m.ids.includes(myId))&&LIFEFORM)versus(k,LIFEFORM.free()[0])},was?500:0)},ms)}
+function findGame(k){
+ autoCampus=true;ensureCampus();const pair=['bad','tt','pens'].includes(k);
+ sheet(gameTitle(k),'Looking for someone to play…');btn(actions,'Cancel',playNow);
+ if(!pair)return stepIn(k,1300);
+ // the campus may still be connecting: real players can only meet once it has
+ const from=performance.now(),wait=()=>{if(!picker.open)return;if(myId){searching=true;post('queue',{k});stepIn(k,players.length>1?8000:4000)}else if(performance.now()-from>5000)stepIn(k,0);else inviteTimer=setTimeout(wait,150)};
+ clearTimeout(inviteTimer);wait()
+}
+function playNow(){
+ if(game||!ready||hooping()||SV.on||current)return;autoCampus=true;ensureCampus();closePanels();
+ sheet('Play a game','Pick one and you are on court in a few seconds.');
+ btn(actions,'Surprise me',()=>findGame(BOT_GAMES[Math.floor(Math.random()*BOT_GAMES.length)])).className='lead';
+ for(const k of ['bad','tt','hoops','cricket','pens'])btn(actions,gameTitle(k),()=>findGame(k));
+}
+function meet(b){
+ sheet(b.name,[b.dept,b.home.near].filter(Boolean).join(', ')+'. What do you want to play?');
+ for(const k of ['bad','tt','hoops','cricket','pens'])btn(actions,gameTitle(k),()=>versus(k,b));actions.firstChild.className='lead';btn(actions,'Not now',dismiss).className='back'
+}
+function unwrap(q){
+ const n=(+preference('gifts')||0)+1,L=performance.now(),got=+preference('gifts')||0;remember('gifts',n);try{const o=JSON.parse(sessionStorage.getItem('gifts')||'[]');o.push(q.n);sessionStorage.setItem('gifts',JSON.stringify(o.slice(-60)))}catch{}
+ const kind=['fast','wear','high'][(got+Math.floor(q.r*3))%3],tail=n===1?' Your first gift.':' Gifts found: '+n+'.';
+ if(kind==='fast'){boost.fast=L+40000;return toast('Winged boots! You run much faster for 40 seconds.'+tail,5200)}
+ if(kind==='high'){boost.high=L+40000;return toast('Spring shoes! You jump much higher for 40 seconds.'+tail,5200)}
+ const o=NitaWear.SETS.filter(s=>s.g==='Christmas')[Math.floor(q.r*97)%4],now=NitaWear.decode(myWear());
+ sheet('A gift from Santa','Inside: the '+o.n.toLowerCase()+' outfit.'+tail);
+ btn(actions,'Wear it now',()=>{remember('wear',NitaWear.encode({...now,...o.o}));if(myId)post('me',{name:$('nick').value,dept:$('department').value,hostel:$('hall').value,wear:myWear()});dismiss();toast('Looking good. Change back any time under Character.')}).className='lead';
+ btn(actions,'Keep my own clothes',dismiss)
 }
 function worldMode(k){return k==='survival'||k==='creative'}
 function incoming(d){
@@ -2328,6 +2351,10 @@ function drawRoom(rank){
   if(p===me)continue;
   const r=line(row,'');r.className='row';
   for(const [label,k] of [['Challenge',''],['Ask to party','party'],['Visit','visit']])btn(r,label,()=>post('invite',{to:p.id,k:k||$('sport').value,size:+$('format').value}))
+ }
+ if(LIFEFORM)for(const b of around(6)){
+  const row=line(list,'');row.innerHTML='<b>'+esc(b.name)+'</b><small>'+esc(b.dept+', around '+b.home.near)+'</small>';row.style.borderLeft='3px solid '+NitaWear.look(b.wear).shirt;row.style.paddingLeft='10px';
+  const r=line(row,'');r.className='row';btn(r,'Challenge',()=>{club.close();versus(BOT_GAMES.includes($('sport').value)?$('sport').value:'bad',b)})
  }
  for(const [k,v] of Object.entries(rank).sort((a,b)=>b[1]-a[1]))line(board,k+': '+v+(v===1?' win':' wins'));
  if(!board.children.length)line(board,'No wins yet. Yours could be the first.');
@@ -2688,6 +2715,7 @@ const home=(()=>{
    r+=d<=2.3?((x+y)%2?'s':'d'):d<=3.4?'w':h&&x<=5&&x>=1?(x<=3?'r':'h'):'.'}R.push(r)}return R}
  const ICONS={
   go:arrow,
+  playNow:['..oooo..','.oodoOo.','ooddooOo','oodoodoo','oodoodoo','ooOoddoo','.oOodoo.','..oooo..'].map(r=>r.replace(/O/g,'d')),
   socialStart:racket(),
   go2:['...cccc...','.cyyyyyyc.','.yyyyyyyy.','cyyyydyyyc','cyyyydyyyc','cyyyyddyyc','cyyyyyyyyc','.yyyyyyyy.','.cyyyyyyc.','...cccc...'],
   quickPlay:['..wwww..','.wrwwrw.','wrwwwwrw','wrwwwwrw','wrwwwwrw','wrwwwwrw','.wrwwrw.','..wwww..'],
@@ -2829,8 +2857,6 @@ const snowPark=(()=>{
  // snowballs fly anywhere on campus; the park just has the snow, the snowmen and the sign
  const can=()=>!SV.on&&started&&!panelOpen()&&!game&&!current&&!kp.opened();
  let shownUntil=0;
- // campus student figures, bucketed by 8-block cells, so snowballs can hit them too
- let crowd=null;function people(){if(crowd)return crowd;crowd=new Map();for(const p of W.people||[]){const k=Math.floor(p[0]/8)+','+Math.floor(p[2]/8);if(!crowd.has(k))crowd.set(k,[]);crowd.get(k).push(p)}return crowd}
  
  function build(){
   if(built||groundAt(C.x,C.z+20)==null||groundAt(C.x-25,C.z)==null||groundAt(C.x+25,C.z)==null||groundAt(C.x,C.z-30)==null)return;built=true;C.y0=groundAt(C.x|0,C.z+20|0);
@@ -2972,8 +2998,7 @@ const snowPark=(()=>{
    if(SOLID[getB(Math.floor(p.x),Math.floor(p.y),Math.floor(p.z))])hit='block';
    if(!hit)for(const s of men)if(Math.hypot(p.x-s.x,p.z-s.z)<.75&&p.y>s.y&&p.y<s.y+2.8){hit='man';s.wob=1;if(b.own){hits++;sfx('thud')}break}
    if(!hit&&b.own)for(const[id,a]of avatars){const o=a.obj.position;if(a.obj.visible&&Math.hypot(p.x-o.x,p.z-o.z)<.6&&p.y>o.y&&p.y<o.y+2.05){hit='player';hits++;sfx('thud');post('snowhit',{to:id});note('You hit '+nameOf(id)+'!');break}}
-   if(!hit){const cell=people().get(Math.floor(p.x/8)+','+Math.floor(p.z/8));if(cell)for(const q of cell){const sc=q[8]?.5:.94;
-     if(Math.hypot(p.x-q[0],p.z-q[2])<.5*sc+.2&&p.y>q[1]&&p.y<q[1]+2*sc){hit='student';if(b.own){hits++;sfx('thud');note('Right on target.')}break}}}
+   if(!hit){const q=LIFEFORM?.hit(p);if(q){hit='student';if(b.own){hits++;sfx('thud');note('You hit '+q.name+'!')}}}
    if(hit||b.t>4){if(hit)burst(p);scene.remove(b.m);balls.splice(i,1)}}
   for(let i=bits.length-1;i>=0;i--){const q=bits[i];q.t+=dt;q.m.userData.v.y-=12*dt;q.m.position.addScaledVector(q.m.userData.v,dt);q.m.material.opacity=1;if(q.t>.7){scene.remove(q.m);bits.splice(i,1)}}
   const h=hits?hits+(hits===1?' hit':' hits'):'',em=hud.querySelector('em');if(em.textContent!==h)em.textContent=h}
@@ -3052,13 +3077,14 @@ const campusChat=(()=>{
 // Says about once a minute what is being played here and for how long the page was really in use. The Cloudflare server adds it up for the campus admins; the Python server ignores it.
 const played=(()=>{
  let id=preference('visitor');if(!/^[0-9a-f]{24}$/.test(id||'')){id=Array.from(crypto.getRandomValues(new Uint8Array(12)),v=>v.toString(16).padStart(2,'0')).join('');remember('visitor',id)}
- let s=0,told=0,was='title',used=performance.now(),spot=0;
+ let s=0,told=0,was='title',foe='',used=performance.now(),spot=0;
  for(const e of ['pointerdown','pointermove','keydown','wheel'])addEventListener(e,()=>{used=performance.now()},{passive:true,capture:true});
  const doing=()=>duel?.active?'duel':inArena()||hoopsBusy?arenaNow:kp.opened()?'arcade':SV.on?SV.mode:game?(game.gym?'gym':game.v?.k||'campus'):!started||$('intro').classList.contains('show')?'title':'campus';
- const send=(at,s)=>campusChat.tell({op:'here',id,at,branch:$('department').value,s});
+ const versus=()=>(arenaFoe||game?.foe)?.name||'';
+ const send=(at,s)=>campusChat.tell({op:'here',id,at,branch:$('department').value,s,vs:versus()});
  const flush=()=>{if(s&&send(was,s)){told++;s=0}};
  setInterval(()=>{const t=performance.now(),q=player.p.x+player.p.y+player.p.z;if(q!==spot){spot=q;if(!document.hidden)used=t}
-  const at=document.hidden||t-used>180000?'away':doing();if(at!==was){flush();s=0;was=at;send(at,0)}
+  const at=document.hidden||t-used>180000?'away':doing();const vs=versus();if(at!==was||vs!==foe){flush();s=0;was=at;foe=vs;send(at,0)}
   if(at!=='away'&&at!=='title'&&(s=Math.min(300,s+5))>=(told<3?20:60))flush()},5000);
  addEventListener('pagehide',flush);
  return{hello(){send(was,0)}}
@@ -3944,7 +3970,7 @@ function indexDecor(){for(const d of DECOR){if(SEEN.has(d.o))continue;SEEN.add(d
       for(let i=0;i<a.count/24;i++){const b=[1e9,1e9,1e9,-1e9,-1e9,-1e9];for(let j=i*24;j<i*24+24;j++){V0.fromBufferAttribute(a,j).applyMatrix4(m.matrixWorld);b[0]=Math.min(b[0],V0.x);b[1]=Math.min(b[1],V0.y);b[2]=Math.min(b[2],V0.z);b[3]=Math.max(b[3],V0.x);b[4]=Math.max(b[4],V0.y);b[5]=Math.max(b[5],V0.z)}
         const q={m,i,b,o:m.parent||d.o,gone:0};for(let x=fl(b[0]+.01);x<=fl(b[3]-.01);x++)for(let z=fl(b[2]+.01);z<=fl(b[5]-.01);z++){const k=x+','+z;let L=DEC.get(k);if(!L)DEC.set(k,L=[]);L.push(q);near.add(k)}}});
     for(const k of near){const[x,z]=k.split(',').map(Number),t=tileKey(x,z),E=t&&EDIT.get(t);if(!E||!E.size)continue;const i0=tileIndex(x,Y0,z);for(let y=0;y<H;y++)if(E.has(i0+y))decorAt(x,y+Y0,z)}}}
-function edited(x,y,z){if(insides)insides.cut(x,y,z,true);if(LIFE)LIFE.clear(x,y,z);if(S.ready)decorAt(x,y,z)}
+function edited(x,y,z){if(insides)insides.cut(x,y,z,true);if(S.ready)decorAt(x,y,z)}
 function cutTile(k){const E=EDIT.get(k);if(!E)return;const list=[...E.keys()];if(worker)worker.postMessage({type:'own',k,list});else if(local)local.own(k,list);const[tx,tz]=k.split(',').map(Number);for(const i of E.keys()){const c=fl(i/H);edited(X0+tx*256+(c&255),Y0+i%H,Z0+tz*256+(c>>8))}}
 
 function flushRemesh(){for(const key of DIRTYC){const[cx,cz]=key.split(',').map(Number);remesh(cx,cz)}DIRTYC.clear()}
@@ -5849,7 +5875,7 @@ async function start(mode){if(S.on)return;audioInit();S.on=true;S.mode=mode;docu
 async function ready(){const sv=$('svSurvival'),cr=$('svCreative');if(!sv)return;sv.disabled=cr.disabled=false;
   sv.onclick=()=>choose('survival');cr.onclick=()=>choose('creative');
   try{const m=await dbGet('meta');if(m){sv.textContent='Survival';const nw=$('svNew');nw.hidden=false;nw.onclick=async()=>{if(!confirm('Delete the saved survival world and start again? This cannot be undone.'))return;await dbClear();nw.hidden=true;sv.textContent='Survival'}}}catch(e){}}
-Object.assign(API,{resize:guiScale,paused:()=>S.paused,dry:()=>snowing?1:1-W2.rain,stats:()=>{let p=0;for(let j=0;j<PN;j++)if(pLife[j]>0)p++;return{entities:ENTS.length,particles:p,particlePool:PN}},ready,ui:()=>S.on&&inUI(),frame,pause,mouse,sens:()=>SETTINGS.sens,invertY:()=>SETTINGS.invertY,canTeleport:()=>S.mode==='creative',
+Object.assign(API,{wild:WILD,resize:guiScale,paused:()=>S.paused,dry:()=>snowing?1:1-W2.rain,stats:()=>{let p=0;for(let j=0;j<PN;j++)if(pLife[j]>0)p++;return{entities:ENTS.length,particles:p,particlePool:PN}},ready,ui:()=>S.on&&inUI(),frame,pause,mouse,sens:()=>SETTINGS.sens,invertY:()=>SETTINGS.invertY,canTeleport:()=>S.mode==='creative',
   patchTile:(k,buf)=>prepTile(k,buf),meshed,draw:()=>{},drawHand,start});
 // SV.debug (test access to the internals) is added only by the development server: see dev/serve.py --debug
 // the screen, pause and death menus listen once
@@ -5878,7 +5904,7 @@ function status(t){$('status').textContent=t}
 let shared=null;
 const hashNow=()=>decodeURIComponent(location.hash.slice(1));
 $('go').addEventListener('click',()=>{autoCampus=true;ensureCampus();if(shared){goSpot(shared);shared=null;$('go').textContent='Join campus'}started=true;showIntro(false);lockMouse()});
-$('go2').addEventListener('click',()=>startTour());
+$('go2').addEventListener('click',()=>startTour());$('playNow').addEventListener('click',()=>playNow());
 // ---------- the player's name, branch and character: asked once before the first game, then kept in this browser ----------
 const who=NitaWho({THREE,get:preference,set:remember,touch:isTouch,done(){for(const id of ['nick','department','hall'])$(id).value=preference(id)||'';showMe();if(myId)post('me',{name:$('nick').value,dept:$('department').value,hostel:$('hall').value,wear:myWear()});campusChat.rename($('nick').value)}});
 function showMe(){$('meName').textContent=who.ready()?[$('nick').value,$('department').value].filter(Boolean).join(', '):'You have not chosen a name yet.';$('meEdit').textContent=who.ready()?'Change':'Set up your character'}
@@ -5939,10 +5965,12 @@ const base=onmessage;onmessage=async e=>{const d=e.data;if(d.type==='keep'){keep
   if(TEX2){const A=atlasA;U.atlas.value=A.t;atlasData=A.data}else $('bTex').hidden=true;
   hot=HOT.map(nm=>ids[nm+'/1']).filter(x=>x!==undefined);drawBar();
   const wi=PAL.findIndex(p=>p[0]==='water');if(wi>=0)U.wl.value=wi*3;
-  // five of the map's students stood where the gym has its machines now; they step aside
-  for(const[x,z,X,Z]of[[1122.5,350.5,1124.4,347.9],[1137.5,345.5,1133.6,348],[1104.5,352.5,1101.6,353.4],[1111.5,355.5,1113.4,354.7],[1160.5,356.5,1155,352.2]])for(const p of W.people||[])if(p[0]===x&&p[2]===z&&p[1]<76){p[0]=X;p[1]=75;p[2]=Z}
-  if(LIFE)LIFE.people(W.people||[]);else buildPeople(W.people||[]);buildSigns(W.signs||[]);applyTime();
+  buildSigns(W.signs||[]);applyTime();
   buildVenues();buildXmas();initPolish();
+  if(LIFE&&window.NitaCampusLife)LIFEFORM=window.NitaCampusLife({THREE,LOOK,U,scene,camera,player,W,getB,boxesNear,MB,litMat,textPlane,disposeObj,fairyPoints,glowMat:glowMatB,sfx,crowd:LIFE.crowd,solid:()=>SOLID,shape:()=>SH,top:groundAt,audio:()=>AC,wild:()=>SV.wild,
+    touch:()=>isTouch,festive:()=>festive,loaded:(x,z)=>{const k=tileKey(Math.floor(x),Math.floor(z));return!!k&&tiles.has(k)},hidden:()=>!!(SV.on||current||game&&!game.gym),busy:()=>!started||!!game||!!current||!!tour||panelOpen()||document.body.classList.contains('clean'),
+    say:t=>{if(started&&!panelOpen())note(t)},meet,unwrap,opened:n=>{try{return JSON.parse(sessionStorage.getItem('gifts')||'[]').includes(n)}catch{return false}},
+    voice:petVoice,petted:q=>{const n=(+preference('pets')||0)+1;remember('pets',n);note(q.name+(q.kind==='dog'?' wags its tail.':' purrs.')+(n>1?' You have petted '+n+' animals.':''))}});
   W.places.push(['Tree of NITA',578,75,1186,'Knowledge Park'],['ABV Indoor Hall',1135,76,306,'Badminton and table tennis'],['ABV Dome',1216,75,343,'Basketball'],
     ['ABV Stadium',984,73,262,'Penalty shootout'],['ABV Aquatic Centre',1083,76,306,'The pool'],['ABV Gym',1118,76,347,'Weights, rowing and treadmills'],['RNT Ground',1001,82,870,'Cricket']);
   buildGames();
@@ -6598,11 +6626,11 @@ function loop(now){
     const stamp=[Math.floor(player.p.x/8),Math.floor(player.p.z/8),R,tiles.size,chunks.size].join('/');
     if(stamp!==manage.stamp||now-(manage.last||0)>450){manage.stamp=stamp;manage.last=now;manage()}
   }
-  if(duel)cabinetFrame();socialFrame(now,dt);kp.frame(now,dt);snowPark.frame(now,dt);if(frame%5===0)terrainFrame(now);
+  if(duel)cabinetFrame();socialFrame(now,dt);kp.frame(now,dt);snowPark.frame(now,dt);if(ready)lifeFrame(now,dt);if(frame%5===0)terrainFrame(now);
   if(!ready&&boot.step(now)){placeSmallTrees();ready=true;arrival(100,'Ready');document.body.classList.remove('booting');
     setTimeout(()=>$('arrival')?.remove(),400);
 
-    dotsAt=1;stepDots.next=0;stepDots(now);boot.mark('ready');window.nitaBoot=boot.at;$('quick').hidden=false;$('socialStart').disabled=false;SV.ready();$('track').hidden=true;if(invited)setTimeout(()=>{autoCampus=true;ensureCampus()},0);
+    dotsAt=1;stepDots.next=0;stepDots(now);boot.mark('ready');window.nitaBoot=boot.at;$('quick').hidden=false;$('socialStart').disabled=$('playNow').disabled=false;SV.ready();$('track').hidden=true;if(invited)setTimeout(()=>{autoCampus=true;ensureCampus()},0);
     if(invitedCricket)setTimeout(()=>who.first(()=>{const v=VENUES.find(q=>q.k==='cricket');if(player.fly)toggleFly();player.p.set(v.cx+6,v.y+.05,v.cz);player.v.set(0,0,0);started=true;showIntro(false);openCricket({room:invitedCricket})}),0);
     if(invitedRackets)setTimeout(()=>who.first(()=>{const[k,room]=invitedRackets,v=VENUES.find(q=>q.k===k),[x,z]=GAMES[k].exit;if(player.fly)toggleFly();player.p.set(v.cx+x,v.y+.05,v.cz+z);player.v.set(0,0,0);player.yaw=Math.atan2(x,z);player.pitch=-.15;started=true;showIntro(false);openArena(k,{room})}),0);
     if(invitedHoops)setTimeout(()=>who.first(()=>{const v=VENUES.find(q=>q.k==='hoops'),[x,z]=GAMES.hoops.exit;if(player.fly)toggleFly();player.p.set(v.cx+x,v.y+.05,v.cz+z);player.v.set(0,0,0);player.yaw=Math.atan2(x,z);player.pitch=-.15;started=true;showIntro(false);openHoops({room:invitedHoops})}),0);
@@ -6614,7 +6642,7 @@ function loop(now){
     target=SV.on?null:locked||isTouch?ray(7):null;
     if(!locked&&!isTouch||game)target=null;
     checkVenue();
-    if(frame%30===0){applyEdits();placeSmallTrees();if(LIFE)LIFE.cull(R)}
+    if(frame%30===0){applyEdits();placeSmallTrees();if(LIFE)LIFE.cull()}
     sel.visible=!!target;if(target)sel.position.set(target.x+.5,target.y+.5,target.z+.5);
     const p=player.p;
     const bearing=((Math.round(-player.yaw*180/Math.PI)%360)+360)%360;

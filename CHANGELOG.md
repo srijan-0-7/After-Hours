@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Play a game** on the title screen: a real opponent when somebody is looking, a bot when nobody is.
+- The still figures are gone. About 460 bots with names and branches walk, sit and talk around every place, and can be challenged at five sports.
+- Cats and dogs to pet.
+- Santa's sleigh flies over every five minutes and drops gifts.
+- The admin page lists the bots by themselves: who is playing, with whom, and how often. They are never counted as players.
+
 ## 1.0.0 (25 December 2026)
 
 First public release.

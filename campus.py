@@ -49,7 +49,7 @@ class Campus:
             async for raw in ws:
                 try:
                     d = json.loads(raw)
-                except ValueError:
+                except (ValueError, RecursionError):   # not JSON, or nested too deeply
                     continue
                 if not isinstance(d, dict):
                     continue

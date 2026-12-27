@@ -453,7 +453,7 @@ async def connect(ws):
         async for raw in ws:
             d=json.loads(raw)
             if isinstance(d,dict):room.act(ws,d)
-    except (ValueError,KeyError,TypeError,TimeoutError,ConnectionClosed,OverflowError):pass
+    except (ValueError,KeyError,TypeError,TimeoutError,ConnectionClosed,OverflowError,RecursionError):pass
     finally:
         if room and ws in room.p:
             if ws.protocol.close_rcvd is None:   # no goodbye: the line dropped

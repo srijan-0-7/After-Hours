@@ -157,7 +157,7 @@ async def session(ws):
         while lock() == have:                                # a new password signs everybody out
             await ws.send(json.dumps(get().report(), ensure_ascii=False))
             await asyncio.sleep(5)
-    except (ConnectionClosed, ValueError, TimeoutError):
+    except (ConnectionClosed, ValueError, TimeoutError, RecursionError):
         pass
 
 

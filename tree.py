@@ -113,11 +113,11 @@ class Tree:
                         if new:yr=page=0
                         await ws.send(json.dumps(dict(ok=d['op'],new=new)))
                         self.refresh()
-                    except (ValueError,TypeError,OverflowError,KeyError,sqlite3.Error) as exc:
+                    except (ValueError,TypeError,OverflowError,KeyError,RecursionError,sqlite3.Error) as exc:
                         await ws.send(json.dumps(dict(error=str(exc) if type(exc)==ValueError else 'Could not save. Please retry.')))
             finally:
                 task.cancel();await asyncio.gather(task,return_exceptions=True)
-        except (ConnectionClosed,ValueError,TimeoutError,TypeError):pass
+        except (ConnectionClosed,ValueError,TimeoutError,TypeError,RecursionError):pass
         finally:self.peers.pop(ws,None)
 
 def database():return Tree(os.environ.get('NITA_TREE_DB',str(Path(__file__).with_name('tree.sqlite3'))))

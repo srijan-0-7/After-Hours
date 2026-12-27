@@ -60,6 +60,10 @@ async def main():
         live = await connect(ws + '/live', additional_headers=me)
         await say(live, room='TEST', name='Walker')
         assert (await until(live, 'hello'))['room'] == 'TEST'
+        chat = await connect(ws + '/campus', additional_headers=me)
+        await chat.send('[' * 60000)                     # nested too deeply: ignored, the chat stays open
+        await say(chat, op='name', name='Talker')
+        assert (await until(chat, 'name'))['name'] == 'Talker'
         for path in ('/cricket', '/hoops', '/rackets'):
             a, b, x = [await connect(ws + path, additional_headers=me) for _ in range(3)]
             await say(a, t='create', v=1, name='Host', sport='bad')

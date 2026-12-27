@@ -51,7 +51,7 @@ Sports keys can be changed in each game's Settings. On phones and tablets, on-sc
 
 | | Table tennis | Badminton |
 |---|---|---|
-| Mouse, `W` `A` `S` `D` | Aim, move | Aim, move |
+| Mouse, `W` `A` `S` `D` or arrow keys | Aim, move | Aim, move |
 | Left button | Topspin, smash on high balls | Smash when high, drive when flat |
 | Right button | Backspin push, chop from far | Soft shots |
 | `Space` | Block, lob from far | Jump |
@@ -69,7 +69,7 @@ Mouse to aim or to choose where to dive. Hold `Space` to shoot and let go in the
 
 ## Dusk Duel
 
-`A` `D` move, `W` jump, `J` punch, `K` kick, `L` guard, `Space` burst.
+`A` `D` move, `W` jump, `J` punch, `K` kick, `L` guard, `Space` burst. The arrow keys also move and jump.
 
 ## Survival and Creative
 

@@ -20,3 +20,18 @@ the right to run and to show to others. Please do not open issues asking where t
 
 Python packages: `pip install -r requirements-arcade.txt`. `cloudflare/build.py` switches the public copy to the streamed cabinets only when
 `arcade-runtime/roms/` exists or `NITA_ARCADE_LINK` is set.
+
+## Files you add yourself
+
+These stay on your PC. Git ignores every one of them, so a normal commit cannot publish them by accident.
+
+| Machine | Game file | Runs with |
+|---|---|---|
+| Tekken 3 | `arcade-runtime/roms/randomgame.zip` | MAME: `.live/native/mame.exe`, or `mamenamcos12.js.gz` and `mamenamcos12.wasm.gz` in `arcade-runtime/` |
+| Pac-Man | `arcade-runtime/roms/pacman.zip` | `mamepacman.js.gz` and `mamepacman.wasm.gz` in `arcade-runtime/` |
+| Metal Slug 2 | `arcade-runtime/roms/mslug2.zip` | `mameneogeo.js.gz` and `mameneogeo.wasm.gz` in `arcade-runtime/` |
+| Marvel vs. Capcom 2 | `arcade-runtime/roms/mvsc2.zip` | `arcade-runtime/flycast_libretro.dll` |
+
+- Saved starting points go in `arcade-runtime/states/`. They belong to one exact game file and emulator build, so make your own.
+- The host is set up for 64-bit Windows. macOS and Linux need their own emulator builds and changes to `system12.py` and `naomi.py`.
+- The PC streams to every player, so a steady upload with a low ping matters more than a fast processor.

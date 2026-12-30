@@ -337,7 +337,7 @@ setTimeout(()=>{if(document.body.classList.contains('booting'))document.getEleme
 <p id="tag"></p>
 <div id="launch"><button id="go" disabled>Preparing campus</button><button id="playNow" disabled>Play a game</button><button id="socialStart" disabled>Friends & rooms</button><button id="svSurvival" class="svMode" disabled>Survival</button><button id="svCreative" class="svMode" disabled>Creative</button><button id="svNew" hidden>New world</button><button id="go2" hidden>Sunset tour</button></div>
 <div class="row" id="quick" hidden><button id="quickPlay">Sports</button><button id="quickMap">Map</button><button id="quickPlaces">Places</button><button id="quickWho">Character</button><button id="kpGo" hidden>Tree of NITA</button></div><div id="track"><div></div></div><span id="status" role="status"></span>
-<details id="guide"><summary>Controls & credits</summary>
+<details id="guide" name="about"><summary>Controls</summary>
 <div id="keys">
     <kbd>W A S D</kbd><span>Move. Look around with the mouse.</span>
     <kbd>Space</kbd><span>Jump, or rise while flying. Shift comes back down.</span>
@@ -352,7 +352,14 @@ setTimeout(()=>{if(document.body.classList.contains('booting'))document.getEleme
     <kbd>V H L</kbd><span>Evening tour, take a photo, copy a link to where you stand</span>
     <kbd>Esc</kbd><span>Open the menu</span>
   </div>
-  <div id="credit">Students with a name over their head who are not in the People count are played by the computer, and their names are made up. Made by Ujan Dey, with Srijan Samanta and Piyush Raj. The campus world was built in Minecraft by Pragyaan Gaur: <a href="https://github.com/pragyaangaur/NIT-Agartala-Minecraft">pragyaangaur/NIT-Agartala-Minecraft</a> (MIT). Map data © OpenStreetMap contributors, footprints from Microsoft Global ML Building Footprints (ODbL). Pixelify Sans, Silkscreen, Instrument Sans and Fira Code by their project authors (SIL OFL 1.1). Not affiliated with Mojang, Microsoft or NIT Agartala.</div>
+</details>
+<details id="credits" name="about"><summary>Credits</summary>
+  <dl id="team">
+    <dt>World and Map Design</dt><dd><a href="https://github.com/pragyaangaur" target="_blank" rel="noopener">Pragyaan Gaur</a></dd>
+    <dt>Game Design and Lead Development</dt><dd><a href="https://github.com/srijan-0-7" target="_blank" rel="noopener">Srijan Samanta</a></dd>
+    <dt>DevOps and Production</dt><dd><a href="https://github.com/piyushraj44" target="_blank" rel="noopener">Piyush Raj</a><a href="https://github.com/ujandey" target="_blank" rel="noopener">Ujan Dey</a></dd>
+  </dl>
+  <div id="credit">Built from the <a href="https://github.com/pragyaangaur/NIT-Agartala-Minecraft" target="_blank" rel="noopener">NIT Agartala Minecraft world</a> (MIT). Map data © OpenStreetMap contributors, footprints from Microsoft Global ML Building Footprints (ODbL). Pixelify Sans, Silkscreen, Instrument Sans and Fira Code by their project authors (SIL OFL 1.1). Students with a name over their head who are not in the People count are played by the computer, and their names are made up. Not affiliated with Mojang, Microsoft or NIT Agartala.</div>
 </details></div><dialog id="club" autofocus>
 <header class="top"><h2 id="roomTitle">Play with friends</h2><button id="dismiss" class="shut" aria-label="Close">Close</button></header>
 <section id="profile">
@@ -1296,7 +1303,7 @@ for(const[id,f]of[['segMove',v=>{if((v==='fly')!==player.fly)toggleFly()}],['seg
  $(id).onclick=e=>{const b=e.target.closest('button');if(b)f(b.dataset.v)};
 $('bTitle').onclick=()=>{menu(false);showIntro(true)};$('bKeys').onclick=()=>{menu(false);showIntro(true);$('guide').open=true};
 for(const b of document.querySelectorAll('.panel .shut'))b.onclick=()=>closePanels();
-function showIntro(v){if(v&&SV.on){SV.pause(true);return}if(!v){home.leave();NitaPad.enter()}menu(false);if(!v)$('guide').open=false;$('intro').classList.toggle('show',v);if(v)$('go').textContent='Back to campus'}
+function showIntro(v){if(v&&SV.on){SV.pause(true);return}if(!v){home.leave();NitaPad.enter()}menu(false);if(!v)$('guide').open=$('credits').open=false;$('intro').classList.toggle('show',v);if(v)$('go').textContent='Back to campus'}
 function toggleFly(){player.fly=!player.fly;player.v.set(0,0,0);if(player.fly)player.p.y+=EYE;else player.p.y-=EYE;syncMenu()}
 function toggleNight(){tod=(tod+1)%TIMES.length;applyTime()}
 const nitaView=(x,y,z,yaw=0,pitch=0,fly=true,t)=>{if(fly!==player.fly)toggleFly();player.p.set(x,y,z);player.v.set(0,0,0);player.yaw=yaw;player.pitch=pitch;if(t!=null){tod=t;applyTime()}started=true;showIntro(false);closePanels()};

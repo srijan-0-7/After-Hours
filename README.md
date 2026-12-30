@@ -390,9 +390,13 @@ Bug reports, phone test results, new places, new game modes and translations are
 
 ## Credits
 
-**Made by Ujan Dey, with Srijan Samanta and Piyush Raj.**
+| Role | Credited to |
+|---|---|
+| **World and Map Design** | [Pragyaan Gaur](https://github.com/pragyaangaur) |
+| **Game Design and Lead Development** | [Srijan Samanta](https://github.com/srijan-0-7) |
+| **DevOps and Production** | [Piyush Raj](https://github.com/piyushraj44) and [Ujan Dey](https://github.com/ujandey) |
 
-The campus was built in Minecraft by **[Pragyaan Gaur](https://github.com/pragyaangaur)**. This game converts that
+The campus is converted from Pragyaan Gaur's
 [NIT Agartala Minecraft world](https://github.com/pragyaangaur/NIT-Agartala-Minecraft). Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright)
 contributors, building footprints from [Microsoft Global ML Building Footprints](https://github.com/microsoft/GlobalMLBuildingFootprints) (both ODbL).
 Built with [three.js](https://threejs.org) and [websockets](https://github.com/python-websockets/websockets).

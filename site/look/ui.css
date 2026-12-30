@@ -270,11 +270,13 @@ body:is(.dueling,.hooping,.treeOpen,.touring,.gaming,.clean) :is(#tools,#snowHud
 #launch{display:grid}#launch button{cursor:pointer}#launch button:disabled{cursor:default}#launch button[hidden]{display:none!important}
 #track{overflow:hidden}#track[hidden]{display:none}#track div{height:100%;width:100%;background:#8bc34a;transform:scaleX(0);transform-origin:0 50%;transition:transform .3s ease-out}
 #status{color:#d8dbe0}#status:empty{display:none}
-#guide{flex-shrink:0;color:#e4e4de}#guide summary{width:max-content;cursor:pointer}
-#guide[open]{position:absolute;right:clamp(14px,4vw,64px);bottom:clamp(14px,5vh,56px);width:min(560px,calc(100vw - 28px));max-height:calc(100dvh - 28px);overflow:auto;margin:0!important;padding:16px 20px 20px;background:#0d1520f2;border:2px solid #14171a}
-#guide[open] summary{font-size:17px!important;margin-bottom:12px}
+:is(#guide,#credits){flex-shrink:0;color:#e4e4de}:is(#guide,#credits) summary{width:max-content;cursor:pointer}
+:is(#guide,#credits)[open]{position:absolute;right:clamp(14px,4vw,64px);bottom:clamp(14px,5vh,56px);width:min(560px,calc(100vw - 28px));max-height:calc(100dvh - 28px);overflow:auto;margin:0!important;padding:16px 20px 20px;background:#0d1520f2;border:2px solid #14171a}
+:is(#guide,#credits)[open] summary{font-size:17px!important;margin-bottom:12px}
 #keys{display:grid;grid-template-columns:auto 1fr;gap:7px 16px;align-items:center;font-size:14px}#keys kbd{justify-self:start;white-space:nowrap;background:#262b33;border-color:#4a515c;color:#e4e4de}.touch #keys{display:none}
 #credit{margin-top:18px;padding-top:14px;border-top:1px solid #4a515c;font-size:13px;color:#b9c0ca}#credit a{color:#cafa46}
+#team{display:grid;gap:14px;margin:0}#team dt{font-size:13px;color:#b9c0ca}#team dd{display:flex;flex-wrap:wrap;gap:0 18px;margin:-12px 0 0;font-size:17px}#team a{color:#cafa46;padding:5px 0}
+#intro #credits:not([open]){margin-top:calc(var(--u)*.6)}
 /* Layout is sized in --u: 1% of the viewport width, the unit the reference design is drawn in.
    On short, wide windows it falls back to 2.45% of the height so the menu still fits vertically. */
 #intro.panel{--u:min(1vw,2.45vh);font-family:Px,"Segoe UI",sans-serif;padding:4vh 4vw 4vh 7.15vw;
@@ -306,8 +308,8 @@ body:is(.dueling,.hooping,.treeOpen,.touring,.gaming,.clean) :is(#tools,#snowHud
 #intro #quick button:before{content:'';width:calc(var(--u)*1);height:calc(var(--u)*1);flex:none;background:var(--ic) center/contain no-repeat;image-rendering:pixelated}
 #intro #track{height:calc(var(--u)*.5);border:2px solid #14171a;background:#262626;margin:calc(var(--u)*.8) 0 calc(var(--u)*.3);width:calc(var(--u)*19.8)}
 #intro #status{font:400 calc(var(--u)*.8) Px,sans-serif;text-shadow:1px 1px 0 #000}
-#intro #guide{font-family:"Segoe UI",Arial,sans-serif;margin-top:calc(var(--u)*1.75)}
-#intro #guide summary{font:400 calc(var(--u)*.74)/1 Px,sans-serif;color:#cfd2d6;text-shadow:1px 1px 0 #000}
+#intro :is(#guide,#credits){font-family:"Segoe UI",Arial,sans-serif;margin-top:calc(var(--u)*1.75)}
+#intro :is(#guide,#credits) summary{font:400 calc(var(--u)*.74)/1 Px,sans-serif;color:#cfd2d6;text-shadow:1px 1px 0 #000}
 /* Phones and narrow windows: the same stack, full width */
 @media(max-width:760px){#intro.panel{--u:min(3.9vw,2.45vh);padding:5vh 6vw;background:linear-gradient(90deg,#090c16e6,#0b10234d),linear-gradient(#24183c40,#10142e66)}
  #intro #logo{width:calc(100% + var(--u)*1.2)}#intro h1{width:100%}#intro #launch,#intro #track{width:100%}
@@ -317,13 +319,13 @@ body:is(.dueling,.hooping,.treeOpen,.touring,.gaming,.clean) :is(#tools,#snowHud
 #intro .brand :is(.slash,i,span){display:none}
 #intro #launch #svNew{height:calc(var(--u)*1.84);font-size:calc(var(--u)*.92);color:#ffd0c8}
 /* fingers need taller buttons than the mouse does; a phone on its side gets two columns */
-@media(pointer:coarse){#intro #launch{min-width:min(280px,100%)}#intro #launch button:after,#intro #quick button:before{width:18px!important;height:18px!important}#intro #launch button,#intro #launch #go2{min-height:44px;height:max(44px,calc(var(--u)*2.8));font-size:max(14px,calc(var(--u)*1.01))}#intro #quick button{height:44px;font-size:14px;padding:0 12px 0 9px}#intro #guide summary{font-size:14px;padding:10px 0}}
-@media(pointer:coarse) and (max-height:520px){#intro.panel{padding-block:12px}#intro #logo{width:min(250px,38vw)}#intro h1{margin-top:8px}#intro #launch{width:min(560px,100%);grid-template-columns:1fr 1fr;gap:7px;margin-top:10px}#intro #launch button,#intro #launch #go2{height:44px}#intro #guide{margin-top:4px}}
+@media(pointer:coarse){#intro #launch{min-width:min(280px,100%)}#intro #launch button:after,#intro #quick button:before{width:18px!important;height:18px!important}#intro #launch button,#intro #launch #go2{min-height:44px;height:max(44px,calc(var(--u)*2.8));font-size:max(14px,calc(var(--u)*1.01))}#intro #quick button{height:44px;font-size:14px;padding:0 12px 0 9px}#intro :is(#guide,#credits) summary{font-size:14px;padding:10px 0}}
+@media(pointer:coarse) and (max-height:520px){#intro.panel{padding-block:12px}#intro #logo{width:min(250px,38vw)}#intro h1{margin-top:8px}#intro #launch{width:min(560px,100%);grid-template-columns:1fr 1fr;gap:7px;margin-top:10px}#intro #launch button,#intro #launch #go2{height:44px}#intro :is(#guide,#credits){margin-top:4px}}
 @media(max-width:760px){#intro #status{font-size:14px}}
 /* loading: the same logo and one bar on night blue; the campus appears only once all of it stands */
 #intro::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(120% 90% at 78% 62%,#1b2440 0,#0e1424 48%,#080b14 100%);opacity:0;transition:opacity .9s ease}
 .booting #intro::before{opacity:1;transition:none}
-.booting :is(#launch,#guide,#quick){visibility:hidden}.booting #intro #launch{height:0;overflow:hidden;margin:0;opacity:0}
+.booting :is(#launch,#guide,#credits,#quick){visibility:hidden}.booting #intro #launch{height:0;overflow:hidden;margin:0;opacity:0}
 .booting :is(#c,#homeShot,#tools,#hud){visibility:hidden}
 .booting #intro #track{margin:calc(var(--u)*2) 0 10px}.booting #intro #status{font-size:max(14px,calc(var(--u)*.95))}
 #launch{transition:opacity .6s ease}

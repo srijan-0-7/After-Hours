@@ -17,7 +17,7 @@ import { Hub as Rackets } from '../rackets_server/hub.mjs';
 const CAMPUS = new Set(['/live', '/tree', '/campus']), COURTS = new Set(['/hoops', '/cricket', '/rackets']), RECORDS = /^\/(hoops|cricket|rackets)\/records$/;
 const upgrade = (r) => r.headers.get('Upgrade')?.toLowerCase() === 'websocket';
 const text = (s, status) => new Response(s, { status });
-const LATE = 8000, BIG = 65536;
+const LATE = 8000, BIG = 65536, PC = 'http://127.0.0.1:8816';
 
 export default {
   async fetch(req, env) {
@@ -26,6 +26,13 @@ export default {
       if (!upgrade(req)) return text('This address is for the game itself.', 426);
       let from = ''; try { from = new URL(req.headers.get('Origin')).host; } catch { /* refused below */ } if (from !== url.host) return text('Origin', 403);
       return one(CAMPUS.has(at) ? env.CAMPUS : env.COURTS).fetch(req);
+    }
+    if (at === '/naomi') {   // the arcade PC, over a private tunnel (docs/ARCADE.md). Only this one address is passed on
+      if (!upgrade(req)) return text('This address is for the game itself.', 426);
+      let from = ''; try { from = new URL(req.headers.get('Origin')).host; } catch { /* refused below */ } if (from !== url.host) return text('Origin', 403);
+      if (!env.ARCADE_PC) return text('The arcade is closed.', 503);
+      const h = new Headers(req.headers); h.set('Origin', PC);
+      try { return await env.ARCADE_PC.fetch(PC + '/naomi', { headers: h }); } catch { return text('The arcade is closed.', 503); }
     }
     if (RECORDS.test(at)) return WINDOWS.includes(url.searchParams.get('window') || 'all') ? one(env.COURTS).fetch(req) : text('Unknown window', 400);
     if (at === '/admin' || at.startsWith('/admin/')) return one(env.CAMPUS).fetch(req);

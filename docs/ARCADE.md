@@ -35,3 +35,14 @@ These stay on your PC. Git ignores every one of them, so a normal commit cannot 
 - Saved starting points go in `arcade-runtime/states/`. They belong to one exact game file and emulator build, so make your own.
 - The host is set up for 64-bit Windows. macOS and Linux need their own emulator builds and changes to `system12.py` and `naomi.py`.
 - The PC streams to every player, so a steady upload with a low ping matters more than a fast processor.
+
+## A permanent address
+
+A quick tunnel gets a new address each time. A named tunnel on your own Cloudflare account keeps working after a restart, without a domain:
+
+1. `npx wrangler@4 tunnel create nita-arcade`
+2. `npx wrangler@4 vpc service create nita-arcade --type http --tunnel-id <tunnel id> --ipv4 127.0.0.1 --http-port 8816`
+3. Copy `cloudflare/wrangler.jsonc` to `cloudflare/wrangler.arcade.jsonc` and add
+   `"vpc_services": [{ "binding": "ARCADE_PC", "service_id": "<service id>" }]`. Keep that file to yourself.
+4. Set `NITA_ARCADE_LINK=tunnel`, run `python cloudflare/build.py`, then `npx wrangler@4 deploy -c wrangler.arcade.jsonc` in `cloudflare/`.
+5. On the arcade PC, keep **Open-Arcade.cmd** open. The Worker passes on `/naomi` and nothing else.

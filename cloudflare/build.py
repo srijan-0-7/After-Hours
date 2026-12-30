@@ -21,11 +21,11 @@ cabinets = bool(os.environ.get('NITA_ARCADE_LINK')) or (ARCADE / 'roms').is_dir(
 (HERE / 'arcade.js').write_text(f"export const ARCADE = {str(cabinets).lower()};\n", encoding='utf-8', newline='\n')
 if cabinets:
     link = os.environ.get('NITA_ARCADE_LINK') or ((HERE.parent / 'LINK.txt').read_text().strip() if (HERE.parent / 'LINK.txt').is_file() else '')
-    if not re.fullmatch(r'https?://[a-z0-9.:-]+', link): link = 'https://arcade.invalid'
+    if link != 'tunnel' and not re.fullmatch(r'https?://[a-z0-9.:-]+', link): link = 'https://arcade.invalid'   # 'tunnel': the Worker passes /naomi on
     (OUT / 'duel.js').write_bytes(b'window.streamCabinets=window.hasMvc=window.hasSlug=window.hasPacman=true;' + (ARCADE / 'cabinet.js').read_bytes())
     (OUT / 'arcade.html').write_bytes((ARCADE / 'quick.html').read_bytes())
     (OUT / 'kp').mkdir(exist_ok=True)
-    (OUT / 'kp' / 'versus.html').write_bytes((ARCADE / 'versus.html').read_bytes().replace(b'<script>', b"<script>window.packed=true;window.arcadeHome='" + link.replace('http', 'ws', 1).encode() + b"';", 1))
+    (OUT / 'kp' / 'versus.html').write_bytes((ARCADE / 'versus.html').read_bytes().replace(b'<script>', b'<script>window.packed=true;' + (b'' if link == 'tunnel' else b"window.arcadeHome='" + link.replace('http', 'ws', 1).encode() + b"';"), 1))
     print('Arcade PC:', link)
 else: print('Arcade: Dusk Duel')
 day = '\n  Cache-Control: public, max-age=86400\n'
